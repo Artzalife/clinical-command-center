@@ -34,11 +34,11 @@ export function MessageCard({
   return (
     <article
       className={cn(
-        "grid grid-cols-1 overflow-hidden rounded-lg border-2 border-foreground/15 bg-card md:grid-cols-[1fr_1.4fr]",
+        "grid grid-cols-1 overflow-hidden rounded-lg border-2 border-foreground/15 bg-card md:grid-cols-[1fr_280px]",
         approved && "opacity-70",
       )}
     >
-      {/* Left: message content */}
+      {/* Left: message content (expandable) */}
       <div className="flex flex-col gap-5 p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -65,25 +65,25 @@ export function MessageCard({
           </Button>
         </div>
 
-        <div>
+        <div className="flex-1">
           <p className="text-sm font-medium text-foreground">{message.subject}</p>
           <p className="mt-2 text-sm leading-relaxed text-foreground/80">{message.preview}</p>
         </div>
       </div>
 
-      {/* Right: reasoning + tags + reply + CTA */}
-      <div className="flex flex-col gap-5 border-t border-border p-6 md:border-l md:border-t-0">
+      {/* Right: reasoning + reply + CTA (fixed width) */}
+      <div className="flex flex-col gap-4 border-t border-border p-6 md:border-l md:border-t-0">
         {/* Reasoning and tags combined */}
-        <div>
+        <div className="flex-1 overflow-y-auto">
           <p className="text-xs font-medium text-muted-foreground mb-2">Summary</p>
-          <p className="text-sm leading-relaxed text-foreground/80 mb-3">
+          <p className="text-xs leading-relaxed text-foreground/80 mb-2.5">
             {message.recommendation}
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {message.reasoning.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex rounded-md border border-border px-2 py-1 text-[0.7rem] font-medium text-muted-foreground"
+                className="inline-flex rounded-md border border-border px-1.5 py-0.5 text-[0.65rem] font-medium text-muted-foreground whitespace-nowrap"
               >
                 {tag}
               </span>
@@ -91,48 +91,46 @@ export function MessageCard({
           </div>
         </div>
 
-        {/* Reply and actions */}
-        <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
-          <div>
-            <label
-              htmlFor={`reply-${message.id}`}
-              className="mb-2 block text-xs font-medium text-muted-foreground"
-            >
-              Your reply
-            </label>
-            <textarea
-              id={`reply-${message.id}`}
-              value={reply}
-              onChange={(e) => setReply(e.target.value)}
-              rows={2}
-              placeholder="Type your reply to the patient…"
-              className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            />
-          </div>
+        {/* Reply textarea */}
+        <div className="border-t border-border pt-4">
+          <label
+            htmlFor={`reply-${message.id}`}
+            className="mb-2 block text-xs font-medium text-muted-foreground"
+          >
+            Reply
+          </label>
+          <textarea
+            id={`reply-${message.id}`}
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            rows={2}
+            placeholder="Type reply…"
+            className="w-full resize-none rounded-lg border border-border bg-background px-2 py-1.5 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          />
+        </div>
 
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              className="flex-1"
-              onClick={() => {
-                if (action.kind === "approve") {
-                  onApprove(message.id)
-                }
-              }}
-              disabled={approved}
-            >
-              <Send className="size-4" aria-hidden="true" />
-              {action.label}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onRecategorize(message)}
-              title="Recategorize"
-            >
-              <ArrowLeftRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
+        {/* Actions: right-aligned */}
+        <div className="flex gap-1.5 justify-end">
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => onRecategorize(message)}
+            title="Recategorize"
+          >
+            <ArrowLeftRight className="size-3" aria-hidden="true" />
+          </Button>
+          <Button
+            size="xs"
+            onClick={() => {
+              if (action.kind === "approve") {
+                onApprove(message.id)
+              }
+            }}
+            disabled={approved}
+          >
+            <Send className="size-3" aria-hidden="true" />
+            {action.label}
+          </Button>
         </div>
       </div>
     </article>
