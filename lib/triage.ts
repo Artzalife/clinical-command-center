@@ -66,6 +66,33 @@ export function getCategory(id: CategoryId): CategoryConfig {
   return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0]
 }
 
+export type PrimaryActionKind = "reply" | "approve" | "info"
+
+export type PrimaryAction = {
+  label: string
+  kind: PrimaryActionKind
+}
+
+/**
+ * The primary call-to-action adapts to the category. "Approve" is only
+ * appropriate where a concrete recommendation exists; anything needing
+ * attention leads with a reply since the action can be many things.
+ */
+export function getPrimaryAction(id: CategoryId): PrimaryAction {
+  switch (id) {
+    case "needs-attention":
+      return { label: "Reply", kind: "reply" }
+    case "needs-review":
+      return { label: "Send reply", kind: "reply" }
+    case "ready-to-approve":
+      return { label: "Approve & send", kind: "approve" }
+    case "routed":
+      return { label: "Acknowledge", kind: "info" }
+    case "waiting":
+      return { label: "View only", kind: "info" }
+  }
+}
+
 export type Patient = {
   name: string
   age: number
@@ -88,7 +115,10 @@ export type TriageMessage = {
   confidence: number
   uncertain?: boolean
   reasoning: string[]
+  /** Short explanation shown behind the reason disclosure. No AI phrasing. */
   recommendation: string
+  /** Pre-drafted reply that prefills the composer, where one exists. */
+  suggestedReply?: string
 }
 
 export const INITIAL_MESSAGES: TriageMessage[] = [
@@ -114,7 +144,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     uncertain: true,
     reasoning: ["New Symptom", "Symptom Progression", "Chart Review Required"],
     recommendation:
-      "AI is not confident. Escalated for physician review — possible cardiac symptoms in a high-risk patient.",
+      "Possible cardiac symptoms in a high-risk patient. Chart review recommended before responding.",
   },
   {
     id: "m2",
@@ -137,7 +167,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.61,
     reasoning: ["Critical Lab", "Medication Change", "Chart Review Required"],
     recommendation:
-      "Flag critical hyperkalemia. Recommend physician review before any medication adjustment or callback.",
+      "Critical hyperkalemia (K+ 6.1, up from 4.6). Review before any medication change or callback.",
   },
   {
     id: "m3",
@@ -160,7 +190,9 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.74,
     reasoning: ["Symptom Progression", "Existing Care Plan"],
     recommendation:
-      "Draft reply: continue controller inhaler, add nighttime dosing guidance, offer visit if not improved in 5 days.",
+      "Post-viral cough with increased rescue inhaler use; controller therapy already in place.",
+    suggestedReply:
+      "Keep using your controller inhaler and add a dose at night. If the cough isn't better in 5 days, let's set up a visit.",
   },
   {
     id: "m4",
@@ -182,8 +214,9 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     category: "needs-review",
     confidence: 0.81,
     reasoning: ["Existing Care Plan", "Administrative Request"],
-    recommendation:
-      "Draft reassurance reply: readings within goal, continue current regimen, recheck at next scheduled visit.",
+    recommendation: "Home readings within goal range; no regimen change indicated.",
+    suggestedReply:
+      "Your readings look good and are within your goal range. Keep your current routine and we'll recheck at your next visit.",
   },
   {
     id: "m5",
@@ -206,7 +239,9 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.96,
     reasoning: ["Prescription Refill", "Standing Protocol", "Existing Care Plan"],
     recommendation:
-      "Approve 90-day refill under standing refill protocol. No dose change indicated.",
+      "Refill aligns with standing protocol; 2 refills remaining, last fill 89 days ago.",
+    suggestedReply:
+      "Your levothyroxine refill is approved for 90 days. No changes to your dose — keep taking it as usual.",
   },
   {
     id: "m6",
@@ -228,7 +263,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     category: "ready-to-approve",
     confidence: 0.94,
     reasoning: ["Prescription Refill", "Standing Protocol"],
-    recommendation: "Approve 90-day refill under standing refill protocol.",
+    recommendation: "Refill aligns with standing protocol; adherent patient, 1 refill remaining.",
+    suggestedReply: "Your amlodipine refill is approved for 90 days.",
   },
   {
     id: "m7",
@@ -250,8 +286,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     category: "routed",
     confidence: 0.92,
     reasoning: ["Administrative Request", "Standing Protocol"],
-    recommendation:
-      "Routed to records team — no clinical action required. Physician sign-off not needed.",
+    recommendation: "Records request; no clinical action required, no sign-off needed.",
   },
   {
     id: "m8",
@@ -273,7 +308,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     category: "routed",
     confidence: 0.9,
     reasoning: ["Scheduling Request", "Administrative Request"],
-    recommendation: "Routed to scheduling. Informational only for physician.",
+    recommendation: "Scheduling request handled by staff; informational only.",
   },
   {
     id: "m9",
@@ -295,6 +330,6 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     category: "waiting",
     confidence: 0.88,
     reasoning: ["Chart Review Required", "Existing Care Plan"],
-    recommendation: "Waiting on patient to complete ordered labs. No action until results return.",
+    recommendation: "Ordered labs not yet completed; no action until results return.",
   },
 ]
