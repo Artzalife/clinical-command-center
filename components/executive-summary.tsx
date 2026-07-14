@@ -40,17 +40,12 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
               onClick={() => onSelect(isActive ? null : cat.id)}
               className={cn(
                 "group flex flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive ? cn(tone.softBorder, tone.softBg) : "border-border",
+                isActive ? cn("border-border bg-muted/60 ring-2", tone.ring) : "border-border",
               )}
             >
               <div className="flex items-center justify-between">
-                <span
-                  className={cn(
-                    "flex size-9 items-center justify-center rounded-xl transition-colors",
-                    tone.iconWrap,
-                  )}
-                >
-                  <Icon className="size-4.5" aria-hidden="true" />
+                <span className="flex size-9 items-center justify-center rounded-xl bg-muted">
+                  <Icon className={cn("size-4.5", tone.icon)} aria-hidden="true" />
                 </span>
                 <span className="text-2xl font-semibold tabular-nums text-foreground">
                   {count}

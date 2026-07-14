@@ -31,18 +31,13 @@ export function CategorySection({
   return (
     <section aria-labelledby={`section-${category.id}`} className="scroll-mt-6">
       <div className="mb-4 flex items-center gap-3">
-        <span className={cn("flex size-8 items-center justify-center rounded-lg", tone.iconWrap)}>
-          <Icon className="size-4" aria-hidden="true" />
+        <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
+          <Icon className={cn("size-4", tone.icon)} aria-hidden="true" />
         </span>
         <h3 id={`section-${category.id}`} className="text-base font-semibold text-foreground">
           {category.label}
         </h3>
-        <span
-          className={cn(
-            "flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-xs font-semibold",
-            tone.iconWrap,
-          )}
-        >
+        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground">
           {messages.length}
         </span>
         <span className={cn("ml-1 h-px flex-1", "bg-border")} aria-hidden="true" />

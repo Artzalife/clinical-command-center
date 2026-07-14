@@ -25,12 +25,12 @@ export function ConfidenceMeter({ value, tone }: ConfidenceMeterProps) {
             key={i}
             className={cn(
               "h-2.5 w-1 rounded-full",
-              i < filled ? styles.accentBar : "bg-border",
+              i < filled ? styles.meter : "bg-border",
             )}
           />
         ))}
       </div>
-      <span className={cn("text-xs font-semibold tabular-nums", styles.text)}>{pct}%</span>
+      <span className="text-xs font-semibold tabular-nums text-muted-foreground">{pct}%</span>
     </div>
   )
 }

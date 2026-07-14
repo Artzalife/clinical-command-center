@@ -50,18 +50,11 @@ export function MessageCard({
         approved && "opacity-70",
       )}
     >
-      <span className={cn("absolute inset-y-0 left-0 w-1", tone.accentBar)} aria-hidden="true" />
-
-      <div className="flex flex-col gap-4 p-5 pl-6">
+      <div className="flex flex-col gap-4 p-5">
         {/* Top row: patient + meta */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span
-              className={cn(
-                "flex size-10 items-center justify-center rounded-full text-sm font-semibold",
-                tone.iconWrap,
-              )}
-            >
+            <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
               {message.patient.initials}
             </span>
             <div>
@@ -87,15 +80,15 @@ export function MessageCard({
         </div>
 
         {/* AI recommendation block */}
-        <div className={cn("rounded-xl border p-3.5", tone.softBorder, tone.softBg)}>
+        <div className="rounded-xl border border-border bg-muted/50 p-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               {message.uncertain ? (
-                <CircleAlert className={cn("size-3.5", tone.text)} aria-hidden="true" />
+                <CircleAlert className={cn("size-3.5", tone.icon)} aria-hidden="true" />
               ) : (
-                <Sparkles className={cn("size-3.5", tone.text)} aria-hidden="true" />
+                <Sparkles className={cn("size-3.5", tone.icon)} aria-hidden="true" />
               )}
-              <span className={cn("text-xs font-semibold", tone.text)}>
+              <span className="text-xs font-semibold text-foreground">
                 {message.uncertain ? "Uncertain — escalated" : "AI recommends"}
               </span>
             </div>
@@ -154,8 +147,8 @@ export function MessageCard({
         {/* Actions */}
         <div className="flex flex-wrap items-center gap-2">
           {approved ? (
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-approve-soft px-3 py-1.5 text-sm font-medium text-approve-foreground">
-              <Check className="size-4" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-3 py-1.5 text-sm font-medium text-foreground">
+              <Check className="size-4 text-approve" aria-hidden="true" />
               Approved
             </span>
           ) : (

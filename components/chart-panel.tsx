@@ -42,12 +42,7 @@ export function ChartPanel({ message, onClose }: ChartPanelProps) {
       >
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <div className="flex items-center gap-3">
-            <span
-              className={cn(
-                "flex size-11 items-center justify-center rounded-full text-sm font-semibold",
-                tone.iconWrap,
-              )}
-            >
+            <span className="flex size-11 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
               {message.patient.initials}
             </span>
             <div>
@@ -90,8 +85,11 @@ export function ChartPanel({ message, onClose }: ChartPanelProps) {
           </ChartSection>
 
           <ChartSection icon={Sparkles} title="Why AI recommended this">
-            <div className={cn("rounded-xl border p-3.5", tone.softBorder, tone.softBg)}>
-              <p className={cn("text-xs font-semibold", tone.text)}>{category.label}</p>
+            <div className="rounded-xl border border-border bg-muted/50 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <span className={cn("size-2 rounded-full", tone.dot)} aria-hidden="true" />
+                {category.label}
+              </p>
               <p className="mt-1 text-sm leading-relaxed text-foreground/90">
                 {message.recommendation}
               </p>

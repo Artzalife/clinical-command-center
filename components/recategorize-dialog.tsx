@@ -78,19 +78,17 @@ export function RecategorizeDialog({ message, onClose, onConfirm }: Recategorize
                 aria-pressed={isSel}
                 className={cn(
                   "flex items-center gap-3 rounded-xl border p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                  isSel ? cn(tone.softBorder, tone.softBg) : "border-border hover:bg-muted",
+                  isSel ? "border-border bg-muted ring-2 ring-ring/40" : "border-border hover:bg-muted",
                 )}
               >
-                <span
-                  className={cn("flex size-8 items-center justify-center rounded-lg", tone.iconWrap)}
-                >
-                  <Icon className="size-4" aria-hidden="true" />
+                <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
+                  <Icon className={cn("size-4", tone.icon)} aria-hidden="true" />
                 </span>
                 <span className="flex-1">
                   <span className="block text-sm font-medium text-foreground">{cat.label}</span>
                   <span className="block text-xs text-muted-foreground">{cat.description}</span>
                 </span>
-                {isSel && <Check className={cn("size-4", tone.text)} aria-hidden="true" />}
+                {isSel && <Check className="size-4 text-primary" aria-hidden="true" />}
               </button>
             )
           })}
