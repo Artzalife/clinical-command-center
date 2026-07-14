@@ -7,7 +7,6 @@ import {
   ArrowLeftRight,
   FileText,
   Send,
-  CircleAlert,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -44,70 +43,78 @@ export function MessageCard({
       )}
     >
       {/* Left: message content */}
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-5 p-5">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
             {message.patient.initials}
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-foreground">{message.patient.name}</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="truncate text-xs text-muted-foreground">
               {message.patient.age}
-              {message.patient.sex} · {message.patient.mrn} · {message.channel} · {message.receivedAt}
+              {message.patient.sex} · {message.patient.mrn} · {message.channel}
             </p>
           </div>
-        </div>
-
-        <div className="rounded-lg bg-muted/50 p-3.5">
-          <p className="text-sm font-medium text-foreground">{message.subject}</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{message.preview}</p>
-        </div>
-      </div>
-
-      {/* Right: metadata + reply + CTA */}
-      <div className="flex flex-col gap-4 border-t border-border bg-muted/30 p-5 md:border-l md:border-t-0">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-muted-foreground">Confidence</span>
-          <ConfidenceMeter value={message.confidence} tone={category.tone} />
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {message.reasoning.map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex items-center rounded-md bg-card px-2 py-0.5 text-[0.7rem] font-medium text-muted-foreground"
-            >
-              {tag}
-            </span>
-          ))}
+          <p className="text-xs text-muted-foreground">{message.receivedAt}</p>
         </div>
 
         <div>
+          <p className="text-sm font-medium text-foreground">{message.subject}</p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/80">{message.preview}</p>
+        </div>
+      </div>
+
+      {/* Right: metadata + reasoning + reply + CTA */}
+      <div className="flex flex-col gap-5 border-t border-border p-5 md:border-l md:border-t-0">
+        {/* Confidence and reasoning tags */}
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Confidence</p>
+            <div className="mt-1.5">
+              <ConfidenceMeter value={message.confidence} tone={category.tone} />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 justify-end">
+            {message.reasoning.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex rounded-md border border-border px-2 py-1 text-[0.7rem] font-medium text-muted-foreground"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Expandable reasoning */}
+        <div className="border-t border-border">
           <button
             type="button"
             onClick={() => setReasonOpen((v) => !v)}
             aria-expanded={reasonOpen}
-            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="flex w-full items-center gap-1.5 py-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <Lightbulb className={cn("size-3.5", tone.icon)} aria-hidden="true" />
+            <Lightbulb className={cn("size-3.5 flex-shrink-0", tone.icon)} aria-hidden="true" />
             Reason
             <ChevronDown
-              className={cn("size-3.5 transition-transform", reasonOpen && "rotate-180")}
+              className={cn("size-3.5 flex-shrink-0 transition-transform", reasonOpen && "rotate-180")}
               aria-hidden="true"
             />
           </button>
           {reasonOpen && (
-            <p className="mt-2 text-sm leading-relaxed text-foreground/90">
+            <p className="pb-3 text-sm leading-relaxed text-foreground/80">
               {message.recommendation}
             </p>
           )}
         </div>
 
-        <div className="mt-auto flex flex-col gap-3 pt-4">
+        {/* Reply and actions */}
+        <div className="mt-auto flex flex-col gap-3 border-t border-border pt-5">
           <div>
             <label
               htmlFor={`reply-${message.id}`}
-              className="mb-1.5 block text-xs font-medium text-muted-foreground"
+              className="mb-2 block text-xs font-medium text-muted-foreground"
             >
               Your reply
             </label>
@@ -132,22 +139,24 @@ export function MessageCard({
               }}
               disabled={approved}
             >
-              <Send aria-hidden="true" />
+              <Send className="size-4" aria-hidden="true" />
               {action.label}
             </Button>
             <Button
               size="sm"
               variant="outline"
               onClick={() => onRecategorize(message)}
+              title="Recategorize"
             >
-              <ArrowLeftRight aria-hidden="true" />
+              <ArrowLeftRight className="size-4" aria-hidden="true" />
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => onReviewChart(message)}
+              title="Review chart"
             >
-              <FileText aria-hidden="true" />
+              <FileText className="size-4" aria-hidden="true" />
             </Button>
           </div>
         </div>
