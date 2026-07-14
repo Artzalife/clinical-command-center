@@ -77,6 +77,16 @@ export type Patient = {
   recentVitals: string
 }
 
+export type LabResult = {
+  name: string
+  value: string
+  unit: string
+  date: string
+  priorValue: string
+  priorLabel: string
+  severity: "critical" | "abnormal" | "normal"
+}
+
 export type TriageMessage = {
   id: string
   patient: Patient
@@ -89,9 +99,41 @@ export type TriageMessage = {
   uncertain?: boolean
   reasoning: string[]
   recommendation: string
+  labResult?: LabResult
 }
 
 export const INITIAL_MESSAGES: TriageMessage[] = [
+  {
+    id: "m2",
+    patient: {
+      name: "Marcus Bell",
+      age: 54,
+      sex: "M",
+      mrn: "MRN 39907",
+      initials: "MB",
+      summary: "Hyperlipidemia. Stable on statin therapy.",
+      meds: ["Atorvastatin 40mg daily"],
+      recentVitals: "BP 128/80 · last lipid panel 3 days ago",
+    },
+    receivedAt: "22 min ago",
+    channel: "Lab",
+    subject: "New lab results available",
+    preview:
+      "Potassium returned at 6.1 mmol/L on this morning's basic metabolic panel. Prior value 4.6 two weeks ago.",
+    category: "needs-attention",
+    confidence: 0.61,
+    reasoning: ["Critical Lab", "Medication Change", "Chart Review Required"],
+    recommendation: "Critical hyperkalemia. Review before medication change or callback.",
+    labResult: {
+      name: "Potassium",
+      value: "6.1",
+      unit: "mmol/L",
+      date: "Today · 6:14 AM",
+      priorValue: "4.6",
+      priorLabel: "2 weeks ago",
+      severity: "critical",
+    },
+  },
   {
     id: "m1",
     patient: {
@@ -114,30 +156,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     uncertain: true,
     reasoning: ["New Symptom", "Symptom Progression", "Chart Review Required"],
     recommendation:
-      "AI is not confident. Escalated for physician review — possible cardiac symptoms in a high-risk patient.",
-  },
-  {
-    id: "m2",
-    patient: {
-      name: "Marcus Bell",
-      age: 54,
-      sex: "M",
-      mrn: "MRN 39907",
-      initials: "MB",
-      summary: "Hyperlipidemia. Stable on statin therapy.",
-      meds: ["Atorvastatin 40mg daily"],
-      recentVitals: "BP 128/80 · last lipid panel 3 days ago",
-    },
-    receivedAt: "22 min ago",
-    channel: "Lab",
-    subject: "New lab results available",
-    preview:
-      "Potassium returned at 6.1 mmol/L on this morning's basic metabolic panel. Prior value 4.6 two weeks ago.",
-    category: "needs-attention",
-    confidence: 0.61,
-    reasoning: ["Critical Lab", "Medication Change", "Chart Review Required"],
-    recommendation:
-      "Flag critical hyperkalemia. Recommend physician review before any medication adjustment or callback.",
+      "Possible cardiac symptoms in a high-risk patient. Escalate for physician review.",
   },
   {
     id: "m3",
