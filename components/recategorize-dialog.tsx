@@ -48,7 +48,7 @@ export function RecategorizeDialog({ message, onClose, onConfirm }: Recategorize
         role="dialog"
         aria-modal="true"
         aria-labelledby="recat-title"
-        className="relative w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg"
+        className="relative w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-lg"
       >
         <div className="flex items-start justify-between gap-4">
           <div>

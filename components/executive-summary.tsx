@@ -26,8 +26,8 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-        {CATEGORIES.map((cat) => {
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {CATEGORIES.filter((cat) => cat.id !== "waiting").map((cat) => {
           const tone = TONE_STYLES[cat.tone]
           const isActive = activeFilter === cat.id
           const count = counts[cat.id] ?? 0
@@ -39,7 +39,7 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
               aria-pressed={isActive}
               onClick={() => onSelect(isActive ? null : cat.id)}
               className={cn(
-                "group flex flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                "group flex flex-col gap-3 rounded-lg border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                 isActive ? cn("border-border bg-muted/60 ring-2", tone.ring) : "border-border",
               )}
             >

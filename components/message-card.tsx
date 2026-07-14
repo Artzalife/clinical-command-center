@@ -46,7 +46,7 @@ export function MessageCard({
   return (
     <article
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-sm",
+        "relative overflow-hidden rounded-lg border border-border bg-card transition-shadow hover:shadow-sm",
         approved && "opacity-70",
       )}
     >

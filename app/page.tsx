@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Sparkles, X } from "lucide-react"
+import { MousePointerClick, Sparkles, X } from "lucide-react"
 import {
   CATEGORIES,
   INITIAL_MESSAGES,
@@ -36,7 +36,7 @@ export default function Page() {
 
   const visibleCategories = activeFilter
     ? CATEGORIES.filter((c) => c.id === activeFilter)
-    : CATEGORIES
+    : []
 
   function handleApprove(id: string) {
     setApprovedIds((prev) => new Set(prev).add(id))
@@ -66,28 +66,50 @@ export default function Page() {
       <ExecutiveSummary counts={counts} activeFilter={activeFilter} onSelect={setActiveFilter} />
 
       <div className="mx-auto max-w-[1400px] px-8 pt-8">
-        <div className="mb-6 flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3">
+        <div className="mb-6 flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-3">
           <Sparkles className="size-4 text-primary" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">
-            AI has triaged every message and organized your work by category. Validate, adjust, and
-            approve — you don&apos;t need to sort anything manually.
+            AI has triaged every message and organized your work by category. Choose a category
+            above to open its messages — you don&apos;t need to sort anything manually.
           </p>
         </div>
 
-        <div className="flex flex-col gap-10">
-          {visibleCategories.map((category) => (
-            <CategorySection
-              key={category.id}
-              category={category}
-              messages={messages.filter((m) => m.category === category.id)}
-              approvedIds={approvedIds}
-              onApprove={handleApprove}
-              onEdit={handleEdit}
-              onRecategorize={setRecatMessage}
-              onReviewChart={setChartMessage}
-            />
-          ))}
-        </div>
+        {activeFilter ? (
+          <div className="flex flex-col gap-10">
+            {visibleCategories.map((category) => (
+              <CategorySection
+                key={category.id}
+                category={category}
+                messages={messages.filter((m) => m.category === category.id)}
+                approvedIds={approvedIds}
+                onApprove={handleApprove}
+                onEdit={handleEdit}
+                onRecategorize={setRecatMessage}
+                onReviewChart={setChartMessage}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card/50 px-6 py-20 text-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-muted">
+              <MousePointerClick className="size-5 text-muted-foreground" aria-hidden="true" />
+            </span>
+            <h3 className="mt-4 text-base font-semibold text-foreground">
+              Pick where you want to start
+            </h3>
+            <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
+              Select a category above to open its queue. Start with{" "}
+              <button
+                type="button"
+                onClick={() => setActiveFilter("needs-attention")}
+                className="font-medium text-primary underline-offset-2 hover:underline"
+              >
+                Needs Attention
+              </button>{" "}
+              if you want the most time-sensitive messages first.
+            </p>
+          </div>
+        )}
       </div>
 
       <RecategorizeDialog
