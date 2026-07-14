@@ -90,19 +90,21 @@ export function MessageCard({
           </Button>
         </div>
 
-        {/* Primary stat display */}
+        {/* Primary stat display - clinical result that explains why they need attention */}
         {message.stat && (
-          <div className="rounded-lg bg-muted/50 p-3.5 border border-border">
-            <p className="text-xs font-medium text-muted-foreground mb-1">{message.stat.label}</p>
-            <div className="flex items-baseline gap-3">
-              <p className={cn("text-5xl font-bold", message.stat.isAbnormal ? "text-red-600" : "text-foreground")}>
-                {message.stat.value.split(" ")[0]}
-              </p>
-              {message.stat.priorValue && (
-                <p className="text-xs text-muted-foreground">
-                  prev <span className="font-medium">{message.stat.priorValue}</span>
-                  {message.stat.priorLabel && <span className="block text-[0.65rem]">{message.stat.priorLabel}</span>}
+          <div className="rounded-lg bg-card border border-border p-5">
+            <div className="flex items-start justify-between gap-6">
+              <div className="flex-1">
+                <p className="text-xs font-medium text-muted-foreground mb-2">{message.stat.label}</p>
+                <p className={cn("text-5xl font-bold leading-tight", message.stat.isAbnormal ? "text-red-600" : "text-foreground")}>
+                  {message.stat.value}
                 </p>
+              </div>
+              {message.stat.priorValue && (
+                <div className="text-right flex-shrink-0">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">{message.stat.priorLabel || "Prior"}</p>
+                  <p className="text-sm font-semibold text-muted-foreground">{message.stat.priorValue}</p>
+                </div>
               )}
             </div>
           </div>
