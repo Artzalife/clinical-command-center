@@ -12,10 +12,9 @@ type ExecutiveSummaryProps = {
 
 export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSummaryProps) {
   return (
-    <section aria-label="Executive summary" className="mx-auto max-w-[1400px] px-8 pt-8">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-sm font-medium text-muted-foreground">At a glance</h2>
-        {activeFilter && (
+    <section aria-label="Executive summary" className="mx-auto max-w-[1400px] px-8 pt-6">
+      {activeFilter && (
+        <div className="mb-3 flex justify-end">
           <button
             type="button"
             onClick={() => onSelect(null)}
@@ -23,8 +22,8 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
           >
             Clear filter
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {CATEGORIES.filter((cat) => cat.id !== "waiting").map((cat) => {
@@ -39,21 +38,21 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
               aria-pressed={isActive}
               onClick={() => onSelect(isActive ? null : cat.id)}
               className={cn(
-                "group flex flex-col gap-3 rounded-lg border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                "group flex flex-col gap-2 rounded-lg border bg-card p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                 isActive ? cn("border-border bg-muted/60 ring-2", tone.ring) : "border-border",
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="flex size-9 items-center justify-center rounded-xl bg-muted">
-                  <Icon className={cn("size-4.5", tone.icon)} aria-hidden="true" />
+                <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
+                  <Icon className={cn("size-4", tone.icon)} aria-hidden="true" />
                 </span>
-                <span className="text-2xl font-semibold tabular-nums text-foreground">
+                <span className="text-xl font-semibold tabular-nums text-foreground">
                   {count}
                 </span>
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">{cat.label}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                <p className="text-xs font-semibold text-foreground">{cat.label}</p>
+                <p className="mt-0.5 line-clamp-1 text-[0.65rem] leading-tight text-muted-foreground">
                   {cat.description}
                 </p>
               </div>

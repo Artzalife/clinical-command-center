@@ -39,11 +39,11 @@ export function MessageCard({
   return (
     <article
       className={cn(
-        "grid grid-cols-1 overflow-hidden rounded-lg border border-border bg-card md:grid-cols-[1.6fr_1fr]",
+        "grid grid-cols-1 overflow-hidden rounded-lg border border-border bg-card md:grid-cols-[1fr_1.4fr]",
         approved && "opacity-70",
       )}
     >
-      {/* Left: conversation + reply */}
+      {/* Left: message content */}
       <div className="flex flex-col gap-4 p-5">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
@@ -62,58 +62,9 @@ export function MessageCard({
           <p className="text-sm font-medium text-foreground">{message.subject}</p>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{message.preview}</p>
         </div>
-
-        <div>
-          <label
-            htmlFor={`reply-${message.id}`}
-            className="mb-1.5 block text-xs font-medium text-muted-foreground"
-          >
-            Your reply
-          </label>
-          <textarea
-            id={`reply-${message.id}`}
-            value={reply}
-            onChange={(e) => setReply(e.target.value)}
-            rows={3}
-            placeholder="Type your reply to the patient…"
-            className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-          />
-        </div>
-
-        <div className="flex gap-2 pt-2">
-          <Button
-            size="sm"
-            className="flex-1"
-            onClick={() => {
-              if (action.kind === "approve") {
-                onApprove(message.id)
-              }
-            }}
-            disabled={approved}
-          >
-            <Send aria-hidden="true" />
-            {action.label}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="flex-1"
-            onClick={() => onRecategorize(message)}
-          >
-            <ArrowLeftRight aria-hidden="true" />
-            Recategorize
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onReviewChart(message)}
-          >
-            <FileText aria-hidden="true" />
-          </Button>
-        </div>
       </div>
 
-      {/* Right: metadata rail */}
+      {/* Right: metadata + reply + CTA */}
       <div className="flex flex-col gap-4 border-t border-border bg-muted/30 p-5 md:border-l md:border-t-0">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-muted-foreground">Confidence</span>
@@ -150,6 +101,55 @@ export function MessageCard({
               {message.recommendation}
             </p>
           )}
+        </div>
+
+        <div className="mt-auto flex flex-col gap-3 pt-4">
+          <div>
+            <label
+              htmlFor={`reply-${message.id}`}
+              className="mb-1.5 block text-xs font-medium text-muted-foreground"
+            >
+              Your reply
+            </label>
+            <textarea
+              id={`reply-${message.id}`}
+              value={reply}
+              onChange={(e) => setReply(e.target.value)}
+              rows={2}
+              placeholder="Type your reply to the patient…"
+              className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              className="flex-1"
+              onClick={() => {
+                if (action.kind === "approve") {
+                  onApprove(message.id)
+                }
+              }}
+              disabled={approved}
+            >
+              <Send aria-hidden="true" />
+              {action.label}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onRecategorize(message)}
+            >
+              <ArrowLeftRight aria-hidden="true" />
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onReviewChart(message)}
+            >
+              <FileText aria-hidden="true" />
+            </Button>
+          </div>
         </div>
       </div>
     </article>
