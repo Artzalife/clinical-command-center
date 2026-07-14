@@ -106,6 +106,14 @@ export type Patient = {
 
 export type SeverityLevel = "critical" | "urgent" | "routine"
 
+export type StatDisplay = {
+  label: string
+  value: string
+  isAbnormal: boolean
+  priorValue?: string
+  priorLabel?: string
+}
+
 export type TriageMessage = {
   id: string
   patient: Patient
@@ -125,12 +133,10 @@ export type TriageMessage = {
   severity: SeverityLevel
   /** Timestamp in milliseconds for age-based sorting */
   timestamp: number
-  /** Optional lab value display (e.g., "K+", "Glucose") for lab results */
-  labName?: string
-  /** Current lab value (e.g., "6.1 mmol/L") */
-  labValue?: string
-  /** Prior lab value for trend (e.g., "4.6") */
-  labPrior?: string
+  /** Single-sentence summary of the clinical issue */
+  summary?: string
+  /** Primary stat to display (lab value, vital sign, etc.) */
+  stat?: StatDisplay
   /** Concise AI prediction of what the doctor should do (e.g., "Hold ACE inhibitor, check EKG") */
   recommendedAction?: string
 }
@@ -184,6 +190,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
       "Possible cardiac symptoms in a high-risk patient. Chart review recommended before responding.",
     severity: "critical",
     timestamp: Date.now() - 7 * 60000,
+    summary: "New chest tightness and dyspnea in diabetic, hypertensive patient; rule out ACS.",
     recommendedAction: "Get EKG, troponin. Evaluate for ACS.",
   },
   {
@@ -210,9 +217,14 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
       "Critical hyperkalemia (K+ 6.1, up from 4.6). Review before any medication change or callback.",
     severity: "urgent",
     timestamp: Date.now() - 22 * 60000,
-    labName: "Potassium",
-    labValue: "6.1 mmol/L",
-    labPrior: "4.6",
+    summary: "Potassium critically elevated; hold ACE inhibitor, consider emergent treatment.",
+    stat: {
+      label: "Potassium",
+      value: "6.1 mmol/L",
+      isAbnormal: true,
+      priorValue: "4.6",
+      priorLabel: "2 wks ago",
+    },
     recommendedAction: "Hold ACE inhibitor. Check EKG for peaked T waves. Consider calcium gluconate or insulin/glucose.",
   },
   {
