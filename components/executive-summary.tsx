@@ -1,16 +1,23 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import { CATEGORIES, type CategoryId } from "@/lib/triage"
+import { CATEGORIES, getMessageAgeMins, type CategoryId, type TriageMessage } from "@/lib/triage"
 import { TONE_STYLES } from "@/components/tone-styles"
 
 type ExecutiveSummaryProps = {
-  counts: Record<CategoryId, number>
+  messages: TriageMessage[]
   activeFilter: CategoryId | null
   onSelect: (id: CategoryId | null) => void
 }
 
-export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSummaryProps) {
+export function ExecutiveSummary({ messages, activeFilter, onSelect }: ExecutiveSummaryProps) {
+  // Calculate oldest unaddressed message age for each category
+  function getOldestAge(categoryId: CategoryId): number | null {
+    const categoryMsgs = messages.filter((m) => m.category === categoryId)
+    if (categoryMsgs.length === 0) return null
+    const ages = categoryMsgs.map((m) => getMessageAgeMins(m))
+    return Math.max(...ages)
+  }
   return (
     <section aria-label="Executive summary" className="mx-auto max-w-[1400px] px-8 pt-6">
       {activeFilter && (
@@ -29,7 +36,9 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
         {CATEGORIES.filter((cat) => cat.id !== "waiting").map((cat) => {
           const tone = TONE_STYLES[cat.tone]
           const isActive = activeFilter === cat.id
-          const count = counts[cat.id] ?? 0
+          const categoryMsgs = messages.filter((m) => m.category === cat.id)
+          const count = categoryMsgs.length
+          const oldestAge = getOldestAge(cat.id)
           const Icon = cat.icon
           return (
             <button
@@ -46,9 +55,16 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
                 <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
                   <Icon className={cn("size-4", tone.icon)} aria-hidden="true" />
                 </span>
-                <span className="text-xl font-semibold tabular-nums text-foreground">
-                  {count}
-                </span>
+                <div className="text-right">
+                  <p className="text-xl font-semibold tabular-nums text-foreground">
+                    {count}
+                  </p>
+                  {oldestAge !== null && (
+                    <p className={cn("text-[0.7rem] font-medium", oldestAge >= 15 ? "text-attention" : oldestAge >= 5 ? "text-attention/60" : "text-muted-foreground")}>
+                      {oldestAge}m old
+                    </p>
+                  )}
+                </div>
               </div>
               <div>
                 <p className="text-xs font-semibold text-foreground">{cat.label}</p>

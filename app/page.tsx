@@ -59,7 +59,7 @@ export default function Page() {
     <main className="min-h-screen pb-20">
       <CommandHeader total={messages.length} autoHandled={counts.routed + counts.waiting} physicianName="Dr. Amara Chen" />
 
-      <ExecutiveSummary counts={counts} activeFilter={activeFilter} onSelect={setActiveFilter} />
+      <ExecutiveSummary messages={messages} activeFilter={activeFilter} onSelect={setActiveFilter} />
 
       <div className="mx-auto max-w-[1400px] px-8 pt-8">
         {activeFilter ? (

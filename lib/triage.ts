@@ -104,6 +104,8 @@ export type Patient = {
   recentVitals: string
 }
 
+export type SeverityLevel = "critical" | "urgent" | "routine"
+
 export type TriageMessage = {
   id: string
   patient: Patient
@@ -119,6 +121,33 @@ export type TriageMessage = {
   recommendation: string
   /** Pre-drafted reply that prefills the composer, where one exists. */
   suggestedReply?: string
+  /** Severity ranking within category: critical (worst), urgent, routine (least urgent) */
+  severity: SeverityLevel
+  /** Timestamp in milliseconds for age-based sorting */
+  timestamp: number
+}
+
+/**
+ * Get minutes since a message was received. Used for time-based escalation.
+ */
+export function getMessageAgeMins(msg: TriageMessage): number {
+  return Math.floor((Date.now() - msg.timestamp) / 60000)
+}
+
+/**
+ * Sort messages by severity (critical > urgent > routine), then by age (oldest first).
+ */
+export function sortMessagesBySeverity(messages: TriageMessage[]): TriageMessage[] {
+  const severityOrder: Record<SeverityLevel, number> = {
+    critical: 0,
+    urgent: 1,
+    routine: 2,
+  }
+  return [...messages].sort((a, b) => {
+    const severityDiff = severityOrder[a.severity] - severityOrder[b.severity]
+    if (severityDiff !== 0) return severityDiff
+    return a.timestamp - b.timestamp
+  })
 }
 
 export const INITIAL_MESSAGES: TriageMessage[] = [
@@ -145,6 +174,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     reasoning: ["New Symptom", "Symptom Progression", "Chart Review Required"],
     recommendation:
       "Possible cardiac symptoms in a high-risk patient. Chart review recommended before responding.",
+    severity: "critical",
+    timestamp: Date.now() - 7 * 60000,
   },
   {
     id: "m2",
@@ -168,6 +199,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     reasoning: ["Critical Lab", "Medication Change", "Chart Review Required"],
     recommendation:
       "Critical hyperkalemia (K+ 6.1, up from 4.6). Review before any medication change or callback.",
+    severity: "urgent",
+    timestamp: Date.now() - 22 * 60000,
   },
   {
     id: "m3",
@@ -193,6 +226,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
       "Post-viral cough with increased rescue inhaler use; controller therapy already in place.",
     suggestedReply:
       "Keep using your controller inhaler and add a dose at night. If the cough isn't better in 5 days, let's set up a visit.",
+    severity: "routine",
+    timestamp: Date.now() - 34 * 60000,
   },
   {
     id: "m4",
@@ -217,6 +252,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     recommendation: "Home readings within goal range; no regimen change indicated.",
     suggestedReply:
       "Your readings look good and are within your goal range. Keep your current routine and we'll recheck at your next visit.",
+    severity: "routine",
+    timestamp: Date.now() - 48 * 60000,
   },
   {
     id: "m5",
@@ -242,6 +279,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
       "Refill aligns with standing protocol; 2 refills remaining, last fill 89 days ago.",
     suggestedReply:
       "Your levothyroxine refill is approved for 90 days. No changes to your dose — keep taking it as usual.",
+    severity: "routine",
+    timestamp: Date.now() - 60 * 60000,
   },
   {
     id: "m6",
@@ -265,6 +304,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     reasoning: ["Prescription Refill", "Standing Protocol"],
     recommendation: "Refill aligns with standing protocol; adherent patient, 1 refill remaining.",
     suggestedReply: "Your amlodipine refill is approved for 90 days.",
+    severity: "routine",
+    timestamp: Date.now() - 62 * 60000,
   },
   {
     id: "m7",
@@ -287,6 +328,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.92,
     reasoning: ["Administrative Request", "Standing Protocol"],
     recommendation: "Records request; no clinical action required, no sign-off needed.",
+    severity: "routine",
+    timestamp: Date.now() - 120 * 60000,
   },
   {
     id: "m8",
@@ -309,6 +352,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.9,
     reasoning: ["Scheduling Request", "Administrative Request"],
     recommendation: "Scheduling request handled by staff; informational only.",
+    severity: "routine",
+    timestamp: Date.now() - 180 * 60000,
   },
   {
     id: "m9",
@@ -331,5 +376,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.88,
     reasoning: ["Chart Review Required", "Existing Care Plan"],
     recommendation: "Ordered labs not yet completed; no action until results return.",
+    severity: "routine",
+    timestamp: Date.now() - 300 * 60000,
   },
 ]

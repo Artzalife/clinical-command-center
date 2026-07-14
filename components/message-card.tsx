@@ -5,10 +5,12 @@ import {
   ArrowLeftRight,
   FileText,
   Send,
+  Phone,
+  Flag,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { getCategory, getPrimaryAction, type TriageMessage } from "@/lib/triage"
+import { getCategory, getPrimaryAction, getMessageAgeMins, type TriageMessage } from "@/lib/triage"
 import { TONE_STYLES } from "@/components/tone-styles"
 
 type MessageCardProps = {
@@ -17,6 +19,8 @@ type MessageCardProps = {
   onApprove: (id: string) => void
   onRecategorize: (message: TriageMessage) => void
   onReviewChart: (message: TriageMessage) => void
+  onPageOnCall?: () => void
+  onFlagForCallback?: () => void
 }
 
 export function MessageCard({
@@ -25,11 +29,18 @@ export function MessageCard({
   onApprove,
   onRecategorize,
   onReviewChart,
+  onPageOnCall,
+  onFlagForCallback,
 }: MessageCardProps) {
   const category = getCategory(message.category)
   const tone = TONE_STYLES[category.tone]
   const action = getPrimaryAction(message.category)
   const [reply, setReply] = useState(message.suggestedReply ?? "")
+  
+  const ageMins = getMessageAgeMins(message)
+  // Escalation visual: thin stripe at 5 min, thicker at 15 min
+  const escalationStripeWidth = ageMins >= 15 ? "w-1.5" : ageMins >= 5 ? "w-1" : "w-0.5"
+  const escalationColor = ageMins >= 15 ? "bg-attention" : ageMins >= 5 ? "bg-attention/60" : "bg-border"
 
   return (
     <article
@@ -37,32 +48,24 @@ export function MessageCard({
         "grid grid-cols-1 overflow-hidden rounded-lg border-2 border-foreground/15 bg-card md:grid-cols-[1fr_1.4fr]",
         approved && "opacity-70",
       )}
+      style={{
+        borderLeftWidth: ageMins > 0 ? "6px" : "2px",
+        borderLeftColor: ageMins >= 15 ? "rgb(240, 98, 41)" : ageMins >= 5 ? "rgba(240, 98, 41, 0.6)" : undefined,
+      }}
     >
       {/* Left: message content */}
       <div className="flex flex-col gap-5 p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground flex-shrink-0">
-              {message.patient.initials}
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">{message.patient.name}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {message.patient.age}
-                {message.patient.sex} · {message.channel} · {message.receivedAt}
-              </p>
-            </div>
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground flex-shrink-0">
+            {message.patient.initials}
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">{message.patient.name}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {message.patient.age}
+              {message.patient.sex} · {message.channel} · {message.receivedAt}
+            </p>
           </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onReviewChart(message)}
-            className="flex-shrink-0"
-            title="Review chart"
-          >
-            <FileText className="size-4" aria-hidden="true" />
-            <span className="hidden sm:inline">View chart</span>
-          </Button>
         </div>
 
         <div>
@@ -71,10 +74,23 @@ export function MessageCard({
         </div>
       </div>
 
-      {/* Right: reasoning + tags + reply + CTA */}
+      {/* Right: chart button top, reasoning/tags middle, reply/CTA bottom */}
       <div className="flex flex-col gap-5 border-t border-border p-6 md:border-l md:border-t-0">
-        {/* Reasoning and tags combined */}
-        <div>
+        {/* Chart button - prominent top */}
+        <div className="flex justify-end">
+          <Button
+            size="sm"
+            onClick={() => onReviewChart(message)}
+            title="Review patient chart"
+            className="gap-1.5"
+          >
+            <FileText className="size-4" aria-hidden="true" />
+            <span>View chart</span>
+          </Button>
+        </div>
+
+        {/* Reasoning and tags */}
+        <div className="flex-1">
           <p className="text-xs font-medium text-muted-foreground mb-2">Summary</p>
           <p className="text-sm leading-relaxed text-foreground/80 mb-3">
             {message.recommendation}
@@ -91,8 +107,8 @@ export function MessageCard({
           </div>
         </div>
 
-        {/* Reply and actions */}
-        <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
+        {/* Reply and actions - pushed down */}
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
           <div>
             <label
               htmlFor={`reply-${message.id}`}
@@ -110,6 +126,33 @@ export function MessageCard({
             />
           </div>
 
+          {/* Escalation actions for critical items */}
+          {(message.severity === "critical" || message.severity === "urgent") && message.category === "needs-attention" && (
+            <div className="flex gap-2 border-t border-border pt-3">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onPageOnCall}
+                className="flex-1"
+                title="Page on-call physician"
+              >
+                <Phone className="size-4" aria-hidden="true" />
+                Page on-call
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onFlagForCallback}
+                className="flex-1"
+                title="Flag for immediate callback"
+              >
+                <Flag className="size-4" aria-hidden="true" />
+                Flag callback
+              </Button>
+            </div>
+          )}
+
+          {/* Primary and secondary actions */}
           <div className="flex gap-2">
             <Button
               size="sm"

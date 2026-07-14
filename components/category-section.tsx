@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils"
 import type { CategoryConfig, TriageMessage } from "@/lib/triage"
+import { sortMessagesBySeverity } from "@/lib/triage"
 import { TONE_STYLES } from "@/components/tone-styles"
 import { MessageCard } from "@/components/message-card"
 
@@ -43,7 +44,7 @@ export function CategorySection({
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {messages.map((message) => (
+        {sortMessagesBySeverity(messages).map((message) => (
           <MessageCard
             key={message.id}
             message={message}
