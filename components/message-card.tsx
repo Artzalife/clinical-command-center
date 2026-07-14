@@ -45,15 +45,28 @@ export function MessageCard({
     (message.severity === "critical" || message.severity === "urgent") && ageMins >= 5 ? "text-attention/80" :
     "text-muted-foreground"
 
+  // Color for severity header strip
+  const severityHeaderBg = message.severity === "critical" ? "bg-red-50 border-red-200" : message.severity === "urgent" ? "bg-yellow-50 border-yellow-200" : "bg-gray-50 border-gray-200"
+  const severityHeaderText = message.severity === "critical" ? "text-red-700" : message.severity === "urgent" ? "text-yellow-700" : "text-gray-700"
+  const severityLabel = message.severity === "critical" ? "Critical" : message.severity === "urgent" ? "Urgent" : "Routine"
+
   return (
     <article
       className={cn(
-        "grid grid-cols-1 overflow-hidden rounded-lg border-2 border-foreground/15 bg-card md:grid-cols-[1fr_1.4fr]",
+        "flex flex-col overflow-hidden rounded-lg border-2 border-foreground/15 bg-card",
         approved && "opacity-70",
       )}
     >
-      {/* Left: message content */}
-      <div className="flex flex-col gap-5 p-6">
+      {/* Severity header strip */}
+      <div className={cn("flex items-center justify-between px-6 py-3 border-b", severityHeaderBg)}>
+        <p className={cn("text-sm font-semibold", severityHeaderText)}>{severityLabel}</p>
+        <p className={cn("text-sm font-semibold", severityHeaderText)}>{ageMins}m old</p>
+      </div>
+
+      {/* Content grid */}
+      <div className="grid grid-cols-1 md:grid-cols-[1fr_1.4fr]">
+        {/* Left: message content */}
+        <div className="flex flex-col gap-5 p-6">
         <div className="flex items-start gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground flex-shrink-0">
             {message.patient.initials}
@@ -76,6 +89,21 @@ export function MessageCard({
           <p className="text-sm font-medium text-foreground">{message.subject}</p>
           <p className="mt-2 text-sm leading-relaxed text-foreground/80">{message.preview}</p>
         </div>
+
+        {/* Prominent lab value display for lab results */}
+        {message.labName && message.labValue && (
+          <div className="rounded-lg bg-muted/50 p-4 border border-border">
+            <p className="text-xs font-medium text-muted-foreground mb-2">{message.labName}</p>
+            <div className="flex items-baseline gap-3">
+              <p className={cn("text-2xl font-bold", message.severity === "critical" ? "text-red-600" : "text-foreground")}>
+                {message.labValue}
+              </p>
+              {message.labPrior && (
+                <p className="text-sm text-muted-foreground">prev {message.labPrior}</p>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Right: chart button top, reasoning/tags middle, CTA bottom */}
@@ -192,6 +220,7 @@ export function MessageCard({
             </div>
           )}
         </div>
+      </div>
       </div>
     </article>
   )

@@ -125,6 +125,12 @@ export type TriageMessage = {
   severity: SeverityLevel
   /** Timestamp in milliseconds for age-based sorting */
   timestamp: number
+  /** Optional lab value display (e.g., "K+", "Glucose") for lab results */
+  labName?: string
+  /** Current lab value (e.g., "6.1 mmol/L") */
+  labValue?: string
+  /** Prior lab value for trend (e.g., "4.6") */
+  labPrior?: string
 }
 
 /**
@@ -201,6 +207,9 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
       "Critical hyperkalemia (K+ 6.1, up from 4.6). Review before any medication change or callback.",
     severity: "critical",
     timestamp: Date.now() - 22 * 60000,
+    labName: "Potassium",
+    labValue: "6.1 mmol/L",
+    labPrior: "4.6",
   },
   {
     id: "m3",
