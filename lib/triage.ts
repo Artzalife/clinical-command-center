@@ -41,7 +41,7 @@ export const CATEGORIES: CategoryConfig[] = [
   },
   {
     id: "ready-to-approve",
-    label: "Ready to Approve",
+    label: "Refill Requests",
     description: "High-confidence recommendations",
     tone: "approve",
     icon: CheckCircle2,
