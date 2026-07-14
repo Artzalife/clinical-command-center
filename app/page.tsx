@@ -66,14 +66,6 @@ export default function Page() {
       <ExecutiveSummary counts={counts} activeFilter={activeFilter} onSelect={setActiveFilter} />
 
       <div className="mx-auto max-w-[1400px] px-8 pt-8">
-        <div className="mb-6 flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-3">
-          <Sparkles className="size-4 text-primary" aria-hidden="true" />
-          <p className="text-sm text-muted-foreground">
-            AI has triaged every message and organized your work by category. Choose a category
-            above to open its messages — you don&apos;t need to sort anything manually.
-          </p>
-        </div>
-
         {activeFilter ? (
           <div className="flex flex-col gap-10">
             {visibleCategories.map((category) => (

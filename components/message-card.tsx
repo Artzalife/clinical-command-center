@@ -89,7 +89,7 @@ export function MessageCard({
                 <Sparkles className={cn("size-3.5", tone.icon)} aria-hidden="true" />
               )}
               <span className="text-xs font-semibold text-foreground">
-                {message.uncertain ? "Uncertain — escalated" : "AI recommends"}
+                {message.uncertain ? "Reason for escalation" : "AI recommends"}
               </span>
             </div>
             <ConfidenceMeter value={message.confidence} tone={category.tone} />
