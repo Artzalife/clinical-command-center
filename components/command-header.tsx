@@ -1,12 +1,11 @@
-import { Activity, ShieldCheck, Sparkles } from "lucide-react"
+import { Activity, ShieldCheck } from "lucide-react"
 
 type CommandHeaderProps = {
   total: number
-  autoHandled: number
   physicianName: string
 }
 
-export function CommandHeader({ total, autoHandled, physicianName }: CommandHeaderProps) {
+export function CommandHeader({ total, physicianName }: CommandHeaderProps) {
   return (
     <header className="border-b border-border bg-card/70 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-8 py-5 md:flex-row md:items-center md:justify-between">
@@ -25,12 +24,6 @@ export function CommandHeader({ total, autoHandled, physicianName }: CommandHead
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5">
-            <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-            <span className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">{autoHandled}</span> pre-sorted by AI
-            </span>
-          </div>
           <div className="flex items-center gap-2 rounded-full border border-approve/25 bg-approve-soft px-3.5 py-1.5">
             <ShieldCheck className="size-3.5 text-approve-foreground" aria-hidden="true" />
             <span className="text-sm text-approve-foreground">
