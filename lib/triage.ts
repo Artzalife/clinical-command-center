@@ -180,7 +180,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     reasoning: ["New Symptom", "Symptom Progression", "Chart Review Required"],
     recommendation:
       "Possible cardiac symptoms in a high-risk patient. Chart review recommended before responding.",
-    severity: "urgent",
+    severity: "critical",
     timestamp: Date.now() - 7 * 60000,
   },
   {
@@ -205,7 +205,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     reasoning: ["Critical Lab", "Medication Change", "Chart Review Required"],
     recommendation:
       "Critical hyperkalemia (K+ 6.1, up from 4.6). Review before any medication change or callback.",
-    severity: "critical",
+    severity: "urgent",
     timestamp: Date.now() - 22 * 60000,
     labName: "Potassium",
     labValue: "6.1 mmol/L",
