@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import {
+  ChevronDown,
+  Lightbulb,
   ArrowLeftRight,
   FileText,
   Send,
@@ -10,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { getCategory, getPrimaryAction, type TriageMessage } from "@/lib/triage"
 import { TONE_STYLES } from "@/components/tone-styles"
+import { ConfidenceMeter } from "@/components/confidence-meter"
 
 type MessageCardProps = {
   message: TriageMessage
@@ -30,15 +33,16 @@ export function MessageCard({
   const tone = TONE_STYLES[category.tone]
   const action = getPrimaryAction(message.category)
   const [reply, setReply] = useState(message.suggestedReply ?? "")
+  const [reasonOpen, setReasonOpen] = useState(false)
 
   return (
     <article
       className={cn(
-        "grid grid-cols-1 overflow-hidden rounded-lg border-2 border-foreground/15 bg-card md:grid-cols-[1fr_280px]",
+        "grid grid-cols-1 overflow-hidden rounded-lg border-2 border-foreground/15 bg-card md:grid-cols-[1fr_1.4fr]",
         approved && "opacity-70",
       )}
     >
-      {/* Left: message content (expandable) */}
+      {/* Left: message content */}
       <div className="flex flex-col gap-5 p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -65,62 +69,74 @@ export function MessageCard({
           </Button>
         </div>
 
-        <div className="flex-1">
+        <div className="rounded-lg border border-border p-3.5">
           <p className="text-sm font-medium text-foreground">{message.subject}</p>
           <p className="mt-2 text-sm leading-relaxed text-foreground/80">{message.preview}</p>
         </div>
       </div>
 
-      {/* Right: reasoning + reply + CTA (fixed width) */}
-      <div className="flex flex-col gap-4 border-t border-border p-6 md:border-l md:border-t-0">
-        {/* Reasoning and tags combined */}
-        <div className="flex-1 overflow-y-auto">
-          <p className="text-xs font-medium text-muted-foreground mb-2">Summary</p>
-          <p className="text-xs leading-relaxed text-foreground/80 mb-2.5">
-            {message.recommendation}
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {message.reasoning.map((tag) => (
-              <span
-                key={tag}
-                className="inline-flex rounded-md border border-border px-1.5 py-0.5 text-[0.65rem] font-medium text-muted-foreground whitespace-nowrap"
-              >
-                {tag}
-              </span>
-            ))}
+      {/* Right: reasoning + tags + reply + CTA */}
+      <div className="flex flex-col gap-5 border-t border-border p-6 md:border-l md:border-t-0">
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xs font-medium text-muted-foreground">Confidence</span>
+            <ConfidenceMeter value={message.confidence} tone={tone} />
           </div>
         </div>
 
-        {/* Reply textarea */}
-        <div className="border-t border-border pt-4">
+        <div className="flex flex-wrap gap-1.5">
+          {message.reasoning.map((tag) => (
+            <span
+              key={tag}
+              className="inline-flex items-center rounded-md bg-card px-2 py-0.5 text-[0.7rem] font-medium text-muted-foreground"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+
+        <div>
+          <button
+            type="button"
+            onClick={() => setReasonOpen((v) => !v)}
+            aria-expanded={reasonOpen}
+            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Lightbulb className={cn("size-3.5", tone.icon)} aria-hidden="true" />
+            Reason
+            <ChevronDown
+              className={cn("size-3.5 transition-transform", reasonOpen && "rotate-180")}
+              aria-hidden="true"
+            />
+          </button>
+          {reasonOpen && (
+            <p className="mt-2 text-sm leading-relaxed text-foreground/90">
+              {message.recommendation}
+            </p>
+          )}
+        </div>
+
+        <div>
           <label
             htmlFor={`reply-${message.id}`}
-            className="mb-2 block text-xs font-medium text-muted-foreground"
+            className="mb-1.5 block text-xs font-medium text-muted-foreground"
           >
-            Reply
+            Your reply
           </label>
           <textarea
             id={`reply-${message.id}`}
             value={reply}
             onChange={(e) => setReply(e.target.value)}
-            rows={2}
-            placeholder="Type reply…"
-            className="w-full resize-none rounded-lg border border-border bg-background px-2 py-1.5 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            rows={3}
+            placeholder="Type your reply to the patient…"
+            className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         </div>
 
-        {/* Actions: right-aligned */}
-        <div className="flex gap-1.5 justify-end">
+        <div className="flex gap-2 pt-2">
           <Button
-            size="xs"
-            variant="outline"
-            onClick={() => onRecategorize(message)}
-            title="Recategorize"
-          >
-            <ArrowLeftRight className="size-3" aria-hidden="true" />
-          </Button>
-          <Button
-            size="xs"
+            size="sm"
+            className="flex-1"
             onClick={() => {
               if (action.kind === "approve") {
                 onApprove(message.id)
@@ -128,8 +144,24 @@ export function MessageCard({
             }}
             disabled={approved}
           >
-            <Send className="size-3" aria-hidden="true" />
+            <Send aria-hidden="true" />
             {action.label}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="flex-1"
+            onClick={() => onRecategorize(message)}
+          >
+            <ArrowLeftRight aria-hidden="true" />
+            Recategorize
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onReviewChart(message)}
+          >
+            <FileText aria-hidden="true" />
           </Button>
         </div>
       </div>
