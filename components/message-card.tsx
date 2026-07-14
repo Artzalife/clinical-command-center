@@ -75,7 +75,7 @@ export function MessageCard({
       <div className="flex flex-col gap-4 border-t border-border p-5 md:border-l md:border-t-0">
         {/* Reasoning and tags combined */}
         <div>
-          <p className="text-xs font-medium text-muted-foreground mb-2">Why this matters</p>
+          <p className="text-xs font-medium text-muted-foreground mb-2">Summary</p>
           <p className="text-sm leading-relaxed text-foreground/80 mb-3">
             {message.recommendation}
           </p>
