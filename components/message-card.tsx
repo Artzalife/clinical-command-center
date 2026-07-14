@@ -61,6 +61,7 @@ export function MessageCard({
             title="Review chart"
           >
             <FileText className="size-4" aria-hidden="true" />
+            <span className="hidden sm:inline">View chart</span>
           </Button>
         </div>
 
