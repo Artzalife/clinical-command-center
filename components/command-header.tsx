@@ -5,7 +5,7 @@ type CommandHeaderProps = {
   physicianName: string
 }
 
-export function CommandHeader({ total, autoHandled, physicianName }: CommandHeaderProps) {
+export function CommandHeader({ total, physicianName }: CommandHeaderProps) {
   return (
     <header className="border-b border-border bg-card/70 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-8 py-5 md:flex-row md:items-center md:justify-between">
