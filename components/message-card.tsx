@@ -121,12 +121,15 @@ export function MessageCard({
           </Button>
         </div>
 
-        {/* Reasoning and tags */}
+        {/* Recommended action - concise and prominent */}
+        {message.recommendedAction && (
+          <div className="rounded-lg bg-muted/50 p-3 border border-border">
+            <p className="text-sm font-semibold text-foreground">{message.recommendedAction}</p>
+          </div>
+        )}
+
+        {/* Reasoning tags */}
         <div className="flex-1">
-          <p className="text-xs font-medium text-muted-foreground mb-2">Summary</p>
-          <p className="text-sm leading-relaxed text-foreground/80 mb-3">
-            {message.recommendation}
-          </p>
           <div className="flex flex-wrap gap-1.5">
             {message.reasoning.map((tag) => (
               <span

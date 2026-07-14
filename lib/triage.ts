@@ -131,6 +131,8 @@ export type TriageMessage = {
   labValue?: string
   /** Prior lab value for trend (e.g., "4.6") */
   labPrior?: string
+  /** Concise AI prediction of what the doctor should do (e.g., "Hold ACE inhibitor, check EKG") */
+  recommendedAction?: string
 }
 
 /**
@@ -182,6 +184,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
       "Possible cardiac symptoms in a high-risk patient. Chart review recommended before responding.",
     severity: "critical",
     timestamp: Date.now() - 7 * 60000,
+    recommendedAction: "Get EKG, troponin. Evaluate for ACS.",
   },
   {
     id: "m2",
@@ -210,6 +213,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     labName: "Potassium",
     labValue: "6.1 mmol/L",
     labPrior: "4.6",
+    recommendedAction: "Hold ACE inhibitor. Check EKG for peaked T waves. Consider calcium gluconate or insulin/glucose.",
   },
   {
     id: "m3",
