@@ -59,10 +59,24 @@ export function VariantC({ message }: { message: TriageMessage }) {
             className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         </div>
+
+        <div className="flex gap-2 pt-2">
+          <Button size="sm" className="flex-1">
+            <Send aria-hidden="true" />
+            {action.label}
+          </Button>
+          <Button size="sm" variant="outline" className="flex-1">
+            <ArrowLeftRight aria-hidden="true" />
+            Recategorize
+          </Button>
+          <Button size="sm" variant="ghost">
+            <FileText aria-hidden="true" />
+          </Button>
+        </div>
       </div>
 
-      {/* Right: action rail */}
-      <div className="flex flex-col gap-3 border-t border-border bg-muted/30 p-5 md:border-l md:border-t-0">
+      {/* Right: metadata rail */}
+      <div className="flex flex-col gap-4 border-t border-border bg-muted/30 p-5 md:border-l md:border-t-0">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-muted-foreground">Confidence</span>
           <ConfidenceMeter value={message.confidence} tone={category.tone} />
@@ -98,23 +112,6 @@ export function VariantC({ message }: { message: TriageMessage }) {
               {message.recommendation}
             </p>
           )}
-        </div>
-
-        <div className="mt-auto flex flex-col gap-2 pt-2">
-          <Button size="sm" className="w-full">
-            <Send aria-hidden="true" />
-            {action.label}
-          </Button>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="flex-1">
-              <ArrowLeftRight aria-hidden="true" />
-              Recategorize
-            </Button>
-            <Button size="sm" variant="ghost" className="flex-1">
-              <FileText aria-hidden="true" />
-              Chart
-            </Button>
-          </div>
         </div>
       </div>
     </article>

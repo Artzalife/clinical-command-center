@@ -42,10 +42,6 @@ export default function Page() {
     setApprovedIds((prev) => new Set(prev).add(id))
   }
 
-  function handleEdit(id: string, text: string) {
-    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, recommendation: text } : m)))
-  }
-
   function handleConfirmRecategorize(id: string, next: CategoryId, remember: boolean) {
     setMessages((prev) =>
       prev.map((m) =>
@@ -75,7 +71,6 @@ export default function Page() {
                 messages={messages.filter((m) => m.category === category.id)}
                 approvedIds={approvedIds}
                 onApprove={handleApprove}
-                onEdit={handleEdit}
                 onRecategorize={setRecatMessage}
                 onReviewChart={setChartMessage}
               />

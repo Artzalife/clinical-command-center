@@ -10,7 +10,6 @@ type CategorySectionProps = {
   messages: TriageMessage[]
   approvedIds: Set<string>
   onApprove: (id: string) => void
-  onEdit: (id: string, text: string) => void
   onRecategorize: (message: TriageMessage) => void
   onReviewChart: (message: TriageMessage) => void
 }
@@ -20,7 +19,6 @@ export function CategorySection({
   messages,
   approvedIds,
   onApprove,
-  onEdit,
   onRecategorize,
   onReviewChart,
 }: CategorySectionProps) {
@@ -51,7 +49,6 @@ export function CategorySection({
             message={message}
             approved={approvedIds.has(message.id)}
             onApprove={onApprove}
-            onEdit={onEdit}
             onRecategorize={onRecategorize}
             onReviewChart={onReviewChart}
           />
