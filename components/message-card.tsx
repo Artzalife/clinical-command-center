@@ -34,12 +34,12 @@ export function MessageCard({
   return (
     <article
       className={cn(
-        "grid grid-cols-1 overflow-hidden rounded-lg border border-border bg-card md:grid-cols-[1fr_1.4fr]",
+        "grid grid-cols-1 overflow-hidden rounded-lg border-2 border-foreground/15 bg-card md:grid-cols-[1fr_1.4fr]",
         approved && "opacity-70",
       )}
     >
       {/* Left: message content */}
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-5 p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground flex-shrink-0">
@@ -72,7 +72,7 @@ export function MessageCard({
       </div>
 
       {/* Right: reasoning + tags + reply + CTA */}
-      <div className="flex flex-col gap-4 border-t border-border p-5 md:border-l md:border-t-0">
+      <div className="flex flex-col gap-5 border-t border-border p-6 md:border-l md:border-t-0">
         {/* Reasoning and tags combined */}
         <div>
           <p className="text-xs font-medium text-muted-foreground mb-2">Summary</p>

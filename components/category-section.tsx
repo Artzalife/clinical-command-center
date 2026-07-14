@@ -42,7 +42,7 @@ export function CategorySection({
         <span className="text-xs text-muted-foreground">{category.description}</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {messages.map((message) => (
           <MessageCard
             key={message.id}
