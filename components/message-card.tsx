@@ -7,6 +7,7 @@ import {
   Send,
   Phone,
   Flag,
+  AlertCircle,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -38,9 +39,11 @@ export function MessageCard({
   const [reply, setReply] = useState(message.suggestedReply ?? "")
   
   const ageMins = getMessageAgeMins(message)
-  // Escalation visual: thin stripe at 5 min, thicker at 15 min
-  const escalationStripeWidth = ageMins >= 15 ? "w-1.5" : ageMins >= 5 ? "w-1" : "w-0.5"
-  const escalationColor = ageMins >= 15 ? "bg-attention" : ageMins >= 5 ? "bg-attention/60" : "bg-border"
+  // Card timestamp escalates: red if critical and over 15 min, orange if urgent/critical and over 5 min
+  const timestampColor = 
+    message.severity === "critical" && ageMins >= 15 ? "text-red-600" :
+    (message.severity === "critical" || message.severity === "urgent") && ageMins >= 5 ? "text-attention/80" :
+    "text-muted-foreground"
 
   return (
     <article
@@ -48,20 +51,21 @@ export function MessageCard({
         "grid grid-cols-1 overflow-hidden rounded-lg border-2 border-foreground/15 bg-card md:grid-cols-[1fr_1.4fr]",
         approved && "opacity-70",
       )}
-      style={{
-        borderLeftWidth: ageMins > 0 ? "6px" : "2px",
-        borderLeftColor: ageMins >= 15 ? "rgb(240, 98, 41)" : ageMins >= 5 ? "rgba(240, 98, 41, 0.6)" : undefined,
-      }}
     >
       {/* Left: message content */}
       <div className="flex flex-col gap-5 p-6">
-        <div className="flex items-center gap-3">
+        <div className="flex items-start gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground flex-shrink-0">
             {message.patient.initials}
           </span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">{message.patient.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-semibold text-foreground">{message.patient.name}</p>
+              {message.severity === "critical" && (
+                <AlertCircle className="size-4 text-attention flex-shrink-0" aria-label="Critical" />
+              )}
+            </div>
+            <p className={cn("truncate text-xs", timestampColor)}>
               {message.patient.age}
               {message.patient.sex} · {message.channel} · {message.receivedAt}
             </p>
@@ -74,7 +78,7 @@ export function MessageCard({
         </div>
       </div>
 
-      {/* Right: chart button top, reasoning/tags middle, reply/CTA bottom */}
+      {/* Right: chart button top, reasoning/tags middle, CTA bottom */}
       <div className="flex flex-col gap-5 border-t border-border p-6 md:border-l md:border-t-0">
         {/* Chart button - prominent top */}
         <div className="flex justify-end">
@@ -107,33 +111,14 @@ export function MessageCard({
           </div>
         </div>
 
-        {/* Reply and actions - pushed down */}
+        {/* Actions - different layouts based on category */}
         <div className="flex flex-col gap-3 border-t border-border pt-4">
-          <div>
-            <label
-              htmlFor={`reply-${message.id}`}
-              className="mb-2 block text-xs font-medium text-muted-foreground"
-            >
-              Your reply
-            </label>
-            <textarea
-              id={`reply-${message.id}`}
-              value={reply}
-              onChange={(e) => setReply(e.target.value)}
-              rows={2}
-              placeholder="Type your reply to the patient…"
-              className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            />
-          </div>
-
-          {/* Escalation actions for critical items */}
-          {(message.severity === "critical" || message.severity === "urgent") && message.category === "needs-attention" && (
-            <div className="flex gap-2 border-t border-border pt-3">
+          {/* Escalation actions for critical/urgent items in needs-attention */}
+          {(message.severity === "critical" || message.severity === "urgent") && message.category === "needs-attention" ? (
+            <div className="grid grid-cols-2 gap-2">
               <Button
                 size="sm"
-                variant="outline"
                 onClick={onPageOnCall}
-                className="flex-1"
                 title="Page on-call physician"
               >
                 <Phone className="size-4" aria-hidden="true" />
@@ -143,39 +128,69 @@ export function MessageCard({
                 size="sm"
                 variant="outline"
                 onClick={onFlagForCallback}
-                className="flex-1"
                 title="Flag for immediate callback"
               >
                 <Flag className="size-4" aria-hidden="true" />
                 Flag callback
               </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onRecategorize(message)}
+                title="Move to different category"
+                className="col-span-2"
+              >
+                <ArrowLeftRight className="size-4" aria-hidden="true" />
+                Recategorize
+              </Button>
+            </div>
+          ) : (
+            /* Standard actions for other categories */
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                className="flex-1"
+                onClick={() => {
+                  if (action.kind === "approve") {
+                    onApprove(message.id)
+                  }
+                }}
+                disabled={approved}
+              >
+                <Send className="size-4" aria-hidden="true" />
+                {action.label}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onRecategorize(message)}
+                title="Move to different category"
+              >
+                <ArrowLeftRight className="size-4" aria-hidden="true" />
+                Recategorize
+              </Button>
             </div>
           )}
 
-          {/* Primary and secondary actions */}
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              className="flex-1"
-              onClick={() => {
-                if (action.kind === "approve") {
-                  onApprove(message.id)
-                }
-              }}
-              disabled={approved}
-            >
-              <Send className="size-4" aria-hidden="true" />
-              {action.label}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onRecategorize(message)}
-              title="Recategorize"
-            >
-              <ArrowLeftRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
+          {/* Reply composer only for non-needs-attention categories */}
+          {message.category !== "needs-attention" && (
+            <div>
+              <label
+                htmlFor={`reply-${message.id}`}
+                className="mb-2 block text-xs font-medium text-muted-foreground"
+              >
+                Your reply
+              </label>
+              <textarea
+                id={`reply-${message.id}`}
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                rows={2}
+                placeholder="Type your reply to the patient…"
+                className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              />
+            </div>
+          )}
         </div>
       </div>
     </article>
