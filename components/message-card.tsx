@@ -80,7 +80,7 @@ export function MessageCard({
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className="text-xs font-medium text-muted-foreground">Confidence</span>
-            <ConfidenceMeter value={message.confidence} tone={tone} />
+            <ConfidenceMeter value={message.confidence} tone={category.tone} />
           </div>
         </div>
 
