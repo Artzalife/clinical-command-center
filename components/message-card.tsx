@@ -59,32 +59,33 @@ export function MessageCard({
       </div>
 
       {/* Main content */}
-      <div className="flex flex-col p-6 gap-4">
-        {/* Patient header with name and icon */}
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground flex-shrink-0">
-            {message.patient.initials}
-          </span>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold text-foreground">{message.patient.name}</p>
-              {message.severity === "critical" && (
-                <AlertCircle className="size-4 text-red-600 flex-shrink-0" aria-label="Critical" />
-              )}
+      <div className="flex flex-col p-6 gap-5">
+        {/* Patient header with name, context, and chart button */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground flex-shrink-0">
+              {message.patient.initials}
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="text-base font-bold text-foreground">{message.patient.name}</p>
+                {message.severity === "critical" && (
+                  <AlertCircle className="size-4 text-red-600 flex-shrink-0" aria-label="Critical" />
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {message.patient.age}
+                {message.patient.sex} · {message.channel} · {message.receivedAt}
+              </p>
             </div>
-            <p className="truncate text-xs text-muted-foreground">
-              {message.patient.age}
-              {message.patient.sex} · {message.channel}
-            </p>
           </div>
           <Button
             size="sm"
-            variant="ghost"
             onClick={() => onReviewChart(message)}
             title="Review patient chart"
-            className="flex-shrink-0 gap-1"
+            className="flex-shrink-0"
           >
-            <FileText className="size-4" aria-hidden="true" />
+            <FileText className="size-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">View chart</span>
           </Button>
         </div>
