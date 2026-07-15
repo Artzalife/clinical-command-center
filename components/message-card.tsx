@@ -95,6 +95,7 @@ export function MessageCard({
   const actions = [message.primaryAction, message.secondaryAction].filter(
     Boolean,
   ) as CardAction[]
+  const showActions = approved || actions.length > 0
 
   return (
     <article
@@ -179,42 +180,43 @@ export function MessageCard({
           </p>
         )}
 
-        {/* Primary actions */}
-        {approved ? (
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-approve-soft px-3 py-2 text-sm font-medium text-approve-foreground">
-            <Check className="size-4" aria-hidden="true" />
-            Handled
-          </span>
-        ) : (
-          <div
-            className={cn(
-              "grid gap-2",
-              actions.length > 1 ? "grid-cols-2" : "grid-cols-1",
-            )}
-          >
-            {actions.map((action) => {
-              const Icon = action.id === "recategorize"
-                ? ArrowLeftRight
-                : ACTION_ICONS[action.icon]
-              const isOutline = action.variant === "outline"
-              return (
-                <Button
-                  key={action.id}
-                  variant={isOutline ? "outline" : "default"}
-                  className={cn(
-                    "h-10 rounded-md",
-                    !isOutline &&
-                      "bg-primary text-primary-foreground hover:bg-primary/90",
-                  )}
-                  onClick={() => handleAction(action)}
-                >
-                  <Icon aria-hidden="true" />
-                  {action.label}
-                </Button>
-              )
-            })}
-          </div>
-        )}
+        {/* Primary actions — omitted for informational cards with no CTAs */}
+        {showActions &&
+          (approved ? (
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-approve-soft px-3 py-2 text-sm font-medium text-approve-foreground">
+              <Check className="size-4" aria-hidden="true" />
+              Handled
+            </span>
+          ) : (
+            <div
+              className={cn(
+                "grid gap-2",
+                actions.length > 1 ? "grid-cols-2" : "grid-cols-1",
+              )}
+            >
+              {actions.map((action) => {
+                const Icon = action.id === "recategorize"
+                  ? ArrowLeftRight
+                  : ACTION_ICONS[action.icon]
+                const isOutline = action.variant === "outline"
+                return (
+                  <Button
+                    key={action.id}
+                    variant={isOutline ? "outline" : "default"}
+                    className={cn(
+                      "h-10 rounded-md",
+                      !isOutline &&
+                        "bg-primary text-primary-foreground hover:bg-primary/90",
+                    )}
+                    onClick={() => handleAction(action)}
+                  >
+                    <Icon aria-hidden="true" />
+                    {action.label}
+                  </Button>
+                )
+              })}
+            </div>
+          ))}
 
         {/* Reply footer */}
         {showReply && (

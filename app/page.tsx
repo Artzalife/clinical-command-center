@@ -29,11 +29,18 @@ export default function Page() {
       "needs-review": 0,
       "ready-to-approve": 0,
       routed: 0,
-      waiting: 0,
     }
     for (const m of messages) base[m.category] += 1
     return base
   }, [messages])
+
+  const resolvedCount = useMemo(() => {
+    let count = 0
+    for (const m of messages) {
+      if (m.category === "routed" || approvedIds.has(m.id)) count += 1
+    }
+    return count
+  }, [messages, approvedIds])
 
   const visibleCategories = activeFilter
     ? CATEGORIES.filter((c) => c.id === activeFilter)
@@ -68,7 +75,7 @@ export default function Page() {
         <>
           <CommandHeader
             total={messages.length}
-            resolved={approvedIds.size}
+            resolved={resolvedCount}
             lastResolvedAt={lastResolvedAt}
             physicianName="Dr. Amara Chen"
           />

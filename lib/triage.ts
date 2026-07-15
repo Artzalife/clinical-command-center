@@ -4,7 +4,6 @@ import {
   ClipboardList,
   CheckCircle2,
   Users,
-  Clock,
 } from "lucide-react"
 
 export type CategoryId =
@@ -12,9 +11,8 @@ export type CategoryId =
   | "needs-review"
   | "ready-to-approve"
   | "routed"
-  | "waiting"
 
-export type CategoryTone = "attention" | "review" | "approve" | "routed" | "waiting"
+export type CategoryTone = "attention" | "review" | "approve" | "routed"
 
 export type CategoryConfig = {
   id: CategoryId
@@ -52,13 +50,6 @@ export const CATEGORIES: CategoryConfig[] = [
     description: "Handled by staff, informational",
     tone: "routed",
     icon: Users,
-  },
-  {
-    id: "waiting",
-    label: "Waiting on Patient",
-    description: "Pending a patient response",
-    tone: "waiting",
-    icon: Clock,
   },
 ]
 
@@ -136,7 +127,8 @@ export type TriageMessage = {
   insight?: CardInsight
   /** Patient-originated body under the insight. */
   bodySource?: BodySource
-  primaryAction: CardAction
+  /** Omit for informational cards (e.g. Routed) with no physician CTA. */
+  primaryAction?: CardAction
   secondaryAction?: CardAction
   showReply?: boolean
 }
@@ -675,7 +667,6 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     draftReply:
       "Hi Grace — we've passed your immunization-record request to our records team. They'll send your documents through the portal; please allow 1–2 business days.",
     bodySource: "patient",
-    primaryAction: { id: "acknowledge", label: "Got it", icon: "check" },
     showReply: true,
   },
   {
@@ -702,7 +693,6 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     draftReply:
       "Hi Hassan — thanks for requesting a follow-up. Our scheduling team will reach out with morning openings next week. Reply here if your availability changes.",
     bodySource: "patient",
-    primaryAction: { id: "acknowledge", label: "Got it", icon: "check" },
     showReply: true,
   },
   {
@@ -729,7 +719,6 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     draftReply:
       "Hi Irene — we've updated your preferred pharmacy request for our front desk team. They'll confirm Walgreens on Oak Avenue on your profile shortly.",
     bodySource: "patient",
-    primaryAction: { id: "acknowledge", label: "Got it", icon: "check" },
     showReply: true,
   },
   {
@@ -756,105 +745,6 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     draftReply:
       "Hi Peter — we've routed your pre-op paperwork question to our care coordinator, who will confirm status with the surgery center and update you in the portal.",
     bodySource: "patient",
-    primaryAction: { id: "acknowledge", label: "Got it", icon: "check" },
-    showReply: true,
-  },
-
-  // ── Waiting ──────────────────────────────────────────────────────
-  {
-    id: "m9",
-    patient: {
-      name: "Beatrice Fox",
-      age: 58,
-      sex: "F",
-      mrn: "MRN 45688",
-      initials: "BF",
-      summary: "Prediabetes. Awaiting fasting labs.",
-      meds: ["None"],
-      recentVitals: "Labs ordered, not yet drawn",
-    },
-    receivedAt: "5 hr ago",
-    channel: "Portal",
-    subject: "Fasting labs pending",
-    preview:
-      "Got your note about fasting labs. I'll try to get to the lab this week after work.",
-    category: "waiting",
-    confidence: 0.88,
-    reasoning: ["Chart Review Required", "Existing Care Plan"],
-    recommendation: "Waiting on patient to complete ordered labs. No action until results return.",
-    draftReply:
-      "Hi Beatrice — thanks for confirming. Please complete the fasting glucose and A1c when you can this week; once results are in we'll message next steps for your care plan.",
-    insight: {
-      label: "Pending",
-      value: "Fasting glucose + A1c",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "nudge", label: "Nudge patient", icon: "bell" },
-    secondaryAction: { id: "acknowledge", label: "Dismiss", icon: "check", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m21",
-    patient: {
-      name: "Olivia Chen",
-      age: 32,
-      sex: "F",
-      mrn: "MRN 53301",
-      initials: "OC",
-      summary: "Possible UTI. Culture pending.",
-      meds: ["Macrobid started yesterday"],
-      recentVitals: "Seen in clinic yesterday",
-    },
-    receivedAt: "6 hr ago",
-    channel: "Portal",
-    subject: "Still waiting on my culture result",
-    preview:
-      "You said you'd message when the urine culture comes back. Just checking in — still having some burning.",
-    category: "waiting",
-    confidence: 0.86,
-    reasoning: ["Lab Pending", "Existing Care Plan"],
-    recommendation: "Await culture; reassure and continue current antibiotic unless result changes plan.",
-    draftReply:
-      "Hi Olivia — thanks for checking in. Continue Macrobid as prescribed; we'll message as soon as the culture result posts. If fever, flank pain, or vomiting develops, seek urgent care.",
-    insight: {
-      label: "Pending",
-      value: "Urine culture result",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "nudge", label: "Nudge lab", icon: "bell" },
-    secondaryAction: { id: "acknowledge", label: "Dismiss", icon: "check", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m22",
-    patient: {
-      name: "Frank Diaz",
-      age: 59,
-      sex: "M",
-      mrn: "MRN 41855",
-      initials: "FD",
-      summary: "New statin start last week. LFTs ordered.",
-      meds: ["Atorvastatin 20mg daily"],
-      recentVitals: "Baseline lipids elevated; LFTs pending",
-    },
-    receivedAt: "8 hr ago",
-    channel: "Portal",
-    subject: "Did my liver labs come back?",
-    preview:
-      "I got blood drawn Monday for the liver tests before staying on the statin. Any update yet?",
-    category: "waiting",
-    confidence: 0.87,
-    reasoning: ["Lab Pending", "Medication Monitoring"],
-    recommendation: "Await LFT result before dose counseling; no action until labs return.",
-    draftReply:
-      "Hi Frank — liver labs from Monday are still pending. We'll review them as soon as they return and confirm whether to stay on the current statin dose. Keep taking atorvastatin unless we say otherwise.",
-    insight: {
-      label: "Pending",
-      value: "Baseline LFTs",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "nudge", label: "Nudge patient", icon: "bell" },
-    secondaryAction: { id: "acknowledge", label: "Dismiss", icon: "check", variant: "outline" },
     showReply: true,
   },
 ]

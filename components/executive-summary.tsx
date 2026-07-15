@@ -30,7 +30,7 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {CATEGORIES.map((cat) => {
           const tone = TONE_STYLES[cat.tone]
           const isActive = activeFilter === cat.id
@@ -44,7 +44,7 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
               onClick={() => onSelect(isActive ? null : cat.id)}
               className={cn(
                 "group flex flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive ? cn(tone.softBorder, tone.softBg) : "border-border",
+                isActive ? tone.filterActive : "border-border",
               )}
             >
               <div className="flex items-center justify-between">

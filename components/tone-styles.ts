@@ -9,6 +9,8 @@ type ToneStyle = {
   accentBar: string
   chip: string
   chipActive: string
+  /** Pressed/active filter tile: 2px outline in tone color, no fill */
+  filterActive: string
 }
 
 export const TONE_STYLES: Record<CategoryTone, ToneStyle> = {
@@ -21,6 +23,7 @@ export const TONE_STYLES: Record<CategoryTone, ToneStyle> = {
     accentBar: "bg-attention",
     chip: "bg-attention-soft text-attention-foreground border-attention/20",
     chipActive: "ring-2 ring-attention/40",
+    filterActive: "border-2 border-attention bg-card",
   },
   review: {
     dot: "bg-review",
@@ -31,6 +34,7 @@ export const TONE_STYLES: Record<CategoryTone, ToneStyle> = {
     accentBar: "bg-review",
     chip: "bg-review-soft text-review-foreground border-review/20",
     chipActive: "ring-2 ring-review/40",
+    filterActive: "border-2 border-review bg-card",
   },
   approve: {
     dot: "bg-approve",
@@ -41,6 +45,7 @@ export const TONE_STYLES: Record<CategoryTone, ToneStyle> = {
     accentBar: "bg-approve",
     chip: "bg-approve-soft text-approve-foreground border-approve/20",
     chipActive: "ring-2 ring-approve/40",
+    filterActive: "border-2 border-approve bg-card",
   },
   routed: {
     dot: "bg-routed",
@@ -51,15 +56,6 @@ export const TONE_STYLES: Record<CategoryTone, ToneStyle> = {
     accentBar: "bg-routed",
     chip: "bg-routed-soft text-routed-foreground border-routed/20",
     chipActive: "ring-2 ring-routed/40",
-  },
-  waiting: {
-    dot: "bg-waiting",
-    iconWrap: "bg-waiting-soft text-waiting-foreground",
-    softBg: "bg-waiting-soft",
-    softBorder: "border-waiting/25",
-    text: "text-waiting-foreground",
-    accentBar: "bg-waiting",
-    chip: "bg-waiting-soft text-waiting-foreground border-waiting/20",
-    chipActive: "ring-2 ring-waiting/40",
+    filterActive: "border-2 border-routed bg-card",
   },
 }
