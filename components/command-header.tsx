@@ -1,11 +1,26 @@
-import { Activity, ShieldCheck } from "lucide-react"
+import { Activity, Check, Clock } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 type CommandHeaderProps = {
   total: number
+  resolved: number
+  lastResolvedAt: Date | null
   physicianName: string
 }
 
-export function CommandHeader({ total, physicianName }: CommandHeaderProps) {
+function formatResolvedTime(date: Date): string {
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+}
+
+export function CommandHeader({
+  total,
+  resolved,
+  lastResolvedAt,
+  physicianName,
+}: CommandHeaderProps) {
+  const complete = total > 0 && resolved >= total
+  const Icon = complete ? Check : Clock
+
   return (
     <header className="border-b border-border bg-card/70 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-8 py-5 md:flex-row md:items-center md:justify-between">
@@ -24,10 +39,43 @@ export function CommandHeader({ total, physicianName }: CommandHeaderProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-full border border-approve/25 bg-approve-soft px-3.5 py-1.5">
-            <ShieldCheck className="size-3.5 text-approve-foreground" aria-hidden="true" />
-            <span className="text-sm text-approve-foreground">
-              <span className="font-semibold">{total}</span> messages triaged
+          <div
+            className={cn(
+              "flex items-center gap-2 rounded-full border px-3.5 py-1.5",
+              complete
+                ? "border-approve/25 bg-approve-soft"
+                : "border-border bg-muted/50",
+            )}
+            aria-live="polite"
+          >
+            <Icon
+              className={cn(
+                "size-3.5 shrink-0",
+                complete ? "text-approve-foreground" : "text-muted-foreground",
+              )}
+              aria-hidden="true"
+            />
+            <span
+              className={cn(
+                "text-sm",
+                complete ? "text-approve-foreground" : "text-muted-foreground",
+              )}
+            >
+              <span className="font-semibold text-foreground">
+                {resolved} of {total}
+              </span>{" "}
+              resolved
+              {lastResolvedAt && (
+                <>
+                  {" "}
+                  <span className="text-muted-foreground/80" aria-hidden="true">
+                    ·
+                  </span>{" "}
+                  <time dateTime={lastResolvedAt.toISOString()}>
+                    {formatResolvedTime(lastResolvedAt)}
+                  </time>
+                </>
+              )}
             </span>
           </div>
         </div>

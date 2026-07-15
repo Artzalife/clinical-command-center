@@ -17,6 +17,7 @@ import { ChartPanel } from "@/components/chart-panel"
 export default function Page() {
   const [messages, setMessages] = useState<TriageMessage[]>(INITIAL_MESSAGES)
   const [approvedIds, setApprovedIds] = useState<Set<string>>(new Set())
+  const [lastResolvedAt, setLastResolvedAt] = useState<Date | null>(null)
   const [activeFilter, setActiveFilter] = useState<CategoryId | null>(null)
   const [recatMessage, setRecatMessage] = useState<TriageMessage | null>(null)
   const [chartMessage, setChartMessage] = useState<TriageMessage | null>(null)
@@ -39,7 +40,9 @@ export default function Page() {
     : CATEGORIES
 
   function handleApprove(id: string) {
+    if (approvedIds.has(id)) return
     setApprovedIds((prev) => new Set(prev).add(id))
+    setLastResolvedAt(new Date())
   }
 
   function handleEdit(id: string, text: string) {
@@ -61,7 +64,12 @@ export default function Page() {
 
   return (
     <main className="min-h-screen pb-20">
-      <CommandHeader total={messages.length} physicianName="Dr. Amara Chen" />
+      <CommandHeader
+        total={messages.length}
+        resolved={approvedIds.size}
+        lastResolvedAt={lastResolvedAt}
+        physicianName="Dr. Amara Chen"
+      />
 
       <ExecutiveSummary counts={counts} activeFilter={activeFilter} onSelect={setActiveFilter} />
 
