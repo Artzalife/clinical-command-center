@@ -53,10 +53,7 @@ function formatAlertAge(receivedAt: string): string {
   return receivedAt
 }
 
-function channelLabel(channel: TriageMessage["channel"]): string {
-  if (channel === "Lab") return "Lab result"
-  if (channel === "Pharmacy") return "Pharmacy"
-  if (channel === "Phone") return "Phone"
+function channelLabel(_channel: TriageMessage["channel"]): string {
   return "Portal message"
 }
 
@@ -76,18 +73,21 @@ export function MessageCard({
   const isAttention = message.category === "needs-attention"
   const showReply = message.showReply !== false
   const [draftOpen, setDraftOpen] = useState(false)
-  const [draft, setDraft] = useState(message.recommendation)
+  const [draft, setDraft] = useState(message.draftReply)
 
   function handleAction(action: CardAction) {
     if (action.id === "recategorize") {
       onRecategorize(message)
       return
     }
+    if (action.id === "approve-send") {
+      onEdit(message.id, draft.trim() || message.draftReply)
+    }
     onApprove(message.id)
   }
 
   function sendDraft(_destination: (typeof SEND_DESTINATIONS)[number]["id"]) {
-    onEdit(message.id, draft.trim() || message.recommendation)
+    onEdit(message.id, draft.trim() || message.draftReply)
     onApprove(message.id)
     setDraftOpen(false)
   }
@@ -103,29 +103,26 @@ export function MessageCard({
         approved && "opacity-70",
       )}
     >
-      {/* Stripe */}
-      {isAttention ? (
-        <div className="flex items-center justify-between gap-3 bg-[#FCEBEA] px-4 py-2.5">
-          <div className="flex items-center gap-2 text-[#B42318]">
-            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-            <span className="text-sm font-semibold">
-              {message.urgencyLabel ?? "Critical"}
-            </span>
-          </div>
-          <span className="text-sm font-medium text-[#B42318]">
-            {formatAlertAge(message.receivedAt)}
-          </span>
+      {/* Stripe — light grey on all cards; alert level only in red */}
+      <div className="flex items-center justify-between gap-3 bg-muted/60 px-4 py-2.5">
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+          <span>{channelLabel(message.channel)}</span>
+          {isAttention && (
+            <>
+              <span className="font-medium text-muted-foreground/70" aria-hidden="true">
+                –
+              </span>
+              <span className="inline-flex items-center gap-1 text-[#B42318]">
+                <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+                {message.urgencyLabel ?? "Critical"}
+              </span>
+            </>
+          )}
         </div>
-      ) : (
-        <div className="flex items-center justify-between gap-3 bg-muted/60 px-4 py-2.5">
-          <span className="text-sm font-semibold text-muted-foreground">
-            {channelLabel(message.channel)}
-          </span>
-          <span className="text-sm font-medium text-muted-foreground">
-            {formatAlertAge(message.receivedAt)}
-          </span>
-        </div>
-      )}
+        <span className="text-sm font-medium text-muted-foreground">
+          {formatAlertAge(message.receivedAt)}
+        </span>
+      </div>
 
       <div className="flex flex-col gap-4 p-5">
         {/* Patient row */}
@@ -239,6 +236,9 @@ export function MessageCard({
             </button>
             {draftOpen && (
               <div className="pb-1">
+                <p className="mb-2 text-xs text-muted-foreground">
+                  AI draft — review and edit before sending
+                </p>
                 <label htmlFor={`draft-${message.id}`} className="sr-only">
                   Reply message
                 </label>
@@ -246,8 +246,8 @@ export function MessageCard({
                   id={`draft-${message.id}`}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  rows={3}
-                  className="w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  rows={5}
+                  className="w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-sm leading-relaxed text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 />
                 <div className="mt-2 flex gap-2">
                   <Menu.Root>
@@ -283,7 +283,7 @@ export function MessageCard({
                     size="sm"
                     variant="ghost"
                     onClick={() => {
-                      setDraft(message.recommendation)
+                      setDraft(message.draftReply)
                       setDraftOpen(false)
                     }}
                   >

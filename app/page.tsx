@@ -46,7 +46,7 @@ export default function Page() {
   }
 
   function handleEdit(id: string, text: string) {
-    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, recommendation: text } : m)))
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, draftReply: text } : m)))
   }
 
   function handleConfirmRecategorize(id: string, next: CategoryId, remember: boolean) {

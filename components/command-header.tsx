@@ -30,7 +30,7 @@ export function CommandHeader({
           </div>
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-foreground">
-              Clinical Command Center
+              Patient message center
             </h1>
             <p className="text-sm text-muted-foreground">
               {physicianName} · Internal Medicine

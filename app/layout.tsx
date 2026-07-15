@@ -7,7 +7,7 @@ const geistSans = Geist({ subsets: ['latin'], variable: '--font-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono' })
 
 export const metadata: Metadata = {
-  title: 'Clinical Command Center',
+  title: 'Patient message center',
   description:
     'AI-powered physician triage that reviews, categorizes, and recommends actions for incoming patient messages — so physicians validate and approve instead of manually triaging.',
   generator: 'v0.app',
