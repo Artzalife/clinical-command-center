@@ -13,17 +13,21 @@ type ExecutiveSummaryProps = {
 export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSummaryProps) {
   return (
     <section aria-label="Executive summary" className="mx-auto max-w-[1400px] px-8 pt-8">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-sm font-medium text-muted-foreground">At a glance</h2>
-        {activeFilter && (
-          <button
-            type="button"
-            onClick={() => onSelect(null)}
-            className="text-sm font-medium text-primary transition-colors hover:text-primary/80"
-          >
-            Clear filter
-          </button>
-        )}
+      <div className="mb-3 flex items-baseline gap-3">
+        <h2 className="text-sm font-medium text-muted-foreground">Select to filter</h2>
+        <button
+          type="button"
+          onClick={() => onSelect(null)}
+          disabled={!activeFilter}
+          className={cn(
+            "text-sm font-medium transition-colors",
+            activeFilter
+              ? "text-primary hover:text-primary/80"
+              : "cursor-default text-muted-foreground/50",
+          )}
+        >
+          Clear filters
+        </button>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">

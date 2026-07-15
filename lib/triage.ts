@@ -87,6 +87,33 @@ export type LabResult = {
   severity: "critical" | "abnormal" | "normal"
 }
 
+/** Short scannable highlight that distills the card for a quick decision. */
+export type CardInsight = {
+  label?: string
+  value: string
+  tone?: "critical" | "default"
+  priorLabel?: string
+  priorValue?: string
+}
+
+export type BodySource = "patient" | "patient-summary"
+
+export type ActionIcon =
+  | "phone"
+  | "flag"
+  | "check"
+  | "send"
+  | "pill"
+  | "bell"
+  | "check-check"
+
+export type CardAction = {
+  id: string
+  label: string
+  icon: ActionIcon
+  variant?: "primary" | "outline"
+}
+
 export type TriageMessage = {
   id: string
   patient: Patient
@@ -99,7 +126,16 @@ export type TriageMessage = {
   uncertain?: boolean
   reasoning: string[]
   recommendation: string
+  /** Red-stripe label for needs-attention cards (e.g. Critical, Urgent). */
+  urgencyLabel?: string
   labResult?: LabResult
+  /** Optional top insight; omit when it would not aid a decision. */
+  insight?: CardInsight
+  /** Patient-originated body under the insight. */
+  bodySource?: BodySource
+  primaryAction: CardAction
+  secondaryAction?: CardAction
+  showReply?: boolean
 }
 
 export const INITIAL_MESSAGES: TriageMessage[] = [
@@ -124,6 +160,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.61,
     reasoning: ["Critical Lab", "Medication Change", "Chart Review Required"],
     recommendation: "Critical hyperkalemia. Review before medication change or callback.",
+    urgencyLabel: "Critical",
     labResult: {
       name: "Potassium",
       value: "6.1",
@@ -133,6 +170,9 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
       priorLabel: "2 weeks ago",
       severity: "critical",
     },
+    primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
+    secondaryAction: { id: "flag-callback", label: "Flag callback", icon: "flag", variant: "outline" },
+    showReply: true,
   },
   {
     id: "m1",
@@ -157,6 +197,15 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     reasoning: ["New Symptom", "Symptom Progression", "Chart Review Required"],
     recommendation:
       "Possible cardiac symptoms in a high-risk patient. Escalate for physician review.",
+    urgencyLabel: "Urgent",
+    insight: {
+      value: "Possible cardiac symptoms in a high-risk patient.",
+      tone: "critical",
+    },
+    bodySource: "patient",
+    primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
+    secondaryAction: { id: "flag-callback", label: "Flag callback", icon: "flag", variant: "outline" },
+    showReply: true,
   },
   {
     id: "m3",
@@ -179,7 +228,15 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.74,
     reasoning: ["Symptom Progression", "Existing Care Plan"],
     recommendation:
-      "Draft reply: continue controller inhaler, add nighttime dosing guidance, offer visit if not improved in 5 days.",
+      "Continue controller inhaler, add nighttime dosing guidance, offer visit if not improved in 5 days.",
+    insight: {
+      label: "Symptom pattern",
+      value: "Night cough · ↑ rescue inhaler use",
+    },
+    bodySource: "patient",
+    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
+    secondaryAction: { id: "recategorize", label: "Recategorize", icon: "flag", variant: "outline" },
+    showReply: true,
   },
   {
     id: "m4",
@@ -202,7 +259,15 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.81,
     reasoning: ["Existing Care Plan", "Administrative Request"],
     recommendation:
-      "Draft reassurance reply: readings within goal, continue current regimen, recheck at next scheduled visit.",
+      "Readings within goal — continue current regimen and recheck at next scheduled visit.",
+    insight: {
+      label: "Home BP",
+      value: "~130/82 · within goal",
+    },
+    bodySource: "patient",
+    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
+    secondaryAction: { id: "recategorize", label: "Recategorize", icon: "flag", variant: "outline" },
+    showReply: true,
   },
   {
     id: "m5",
@@ -226,6 +291,16 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     reasoning: ["Prescription Refill", "Standing Protocol", "Existing Care Plan"],
     recommendation:
       "Approve 90-day refill under standing refill protocol. No dose change indicated.",
+    insight: {
+      label: "Levothyroxine 75 mcg",
+      value: "Protocol OK · last fill 89d",
+      priorLabel: "Refills left",
+      priorValue: "2",
+    },
+    bodySource: "patient-summary",
+    primaryAction: { id: "send-refill", label: "Send refill", icon: "pill" },
+    secondaryAction: { id: "flag-callback", label: "Flag review", icon: "flag", variant: "outline" },
+    showReply: true,
   },
   {
     id: "m6",
@@ -248,6 +323,16 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.94,
     reasoning: ["Prescription Refill", "Standing Protocol"],
     recommendation: "Approve 90-day refill under standing refill protocol.",
+    insight: {
+      label: "Amlodipine 10 mg",
+      value: "Protocol OK · adherent",
+      priorLabel: "Refills left",
+      priorValue: "1",
+    },
+    bodySource: "patient-summary",
+    primaryAction: { id: "send-refill", label: "Send refill", icon: "pill" },
+    secondaryAction: { id: "flag-callback", label: "Flag review", icon: "flag", variant: "outline" },
+    showReply: true,
   },
   {
     id: "m7",
@@ -271,6 +356,9 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     reasoning: ["Administrative Request", "Standing Protocol"],
     recommendation:
       "Routed to records team — no clinical action required. Physician sign-off not needed.",
+    bodySource: "patient",
+    primaryAction: { id: "acknowledge", label: "Got it", icon: "check" },
+    showReply: false,
   },
   {
     id: "m8",
@@ -293,6 +381,9 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.9,
     reasoning: ["Scheduling Request", "Administrative Request"],
     recommendation: "Routed to scheduling. Informational only for physician.",
+    bodySource: "patient-summary",
+    primaryAction: { id: "acknowledge", label: "Got it", icon: "check" },
+    showReply: false,
   },
   {
     id: "m9",
@@ -315,5 +406,13 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     confidence: 0.88,
     reasoning: ["Chart Review Required", "Existing Care Plan"],
     recommendation: "Waiting on patient to complete ordered labs. No action until results return.",
+    insight: {
+      label: "Pending",
+      value: "Fasting glucose + A1c",
+    },
+    bodySource: "patient-summary",
+    primaryAction: { id: "nudge", label: "Nudge patient", icon: "bell" },
+    secondaryAction: { id: "acknowledge", label: "Dismiss", icon: "check", variant: "outline" },
+    showReply: true,
   },
 ]

@@ -4,7 +4,6 @@ import { useState } from "react"
 import { Menu } from "@base-ui/react/menu"
 import {
   Check,
-  Pencil,
   ArrowLeftRight,
   TriangleAlert,
   Phone,
@@ -12,10 +11,14 @@ import {
   ChevronDown,
   FileText,
   X,
+  Send,
+  Pill,
+  Bell,
+  type LucideIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import type { TriageMessage } from "@/lib/triage"
+import type { ActionIcon, CardAction, TriageMessage } from "@/lib/triage"
 
 const SEND_DESTINATIONS = [
   { id: "portal", label: "Send to patient portal" },
@@ -32,11 +35,21 @@ type MessageCardProps = {
   onReviewChart: (message: TriageMessage) => void
 }
 
+const ACTION_ICONS: Record<ActionIcon, LucideIcon> = {
+  phone: Phone,
+  flag: Flag,
+  check: Check,
+  send: Send,
+  pill: Pill,
+  bell: Bell,
+  "check-check": Check,
+}
+
 function formatAlertAge(receivedAt: string): string {
   const minMatch = receivedAt.match(/(\d+)\s*min/)
-  if (minMatch) return `${minMatch[1]}m old`
+  if (minMatch) return `${minMatch[1]}m ago`
   const hrMatch = receivedAt.match(/(\d+)\s*hr/)
-  if (hrMatch) return `${hrMatch[1]}h old`
+  if (hrMatch) return `${hrMatch[1]}h ago`
   return receivedAt
 }
 
@@ -47,6 +60,11 @@ function channelLabel(channel: TriageMessage["channel"]): string {
   return "Portal message"
 }
 
+function bodySourceLabel(source: NonNullable<TriageMessage["bodySource"]>): string {
+  if (source === "patient-summary") return "Summarized from patient"
+  return "From patient"
+}
+
 export function MessageCard({
   message,
   approved,
@@ -55,15 +73,17 @@ export function MessageCard({
   onRecategorize,
   onReviewChart,
 }: MessageCardProps) {
-  const isCriticalLab = message.labResult?.severity === "critical"
-  const [editing, setEditing] = useState(false)
+  const isAttention = message.category === "needs-attention"
+  const showReply = message.showReply !== false
   const [draftOpen, setDraftOpen] = useState(false)
   const [draft, setDraft] = useState(message.recommendation)
 
-  function saveEdit() {
-    onEdit(message.id, draft.trim() || message.recommendation)
-    setEditing(false)
-    setDraftOpen(false)
+  function handleAction(action: CardAction) {
+    if (action.id === "recategorize") {
+      onRecategorize(message)
+      return
+    }
+    onApprove(message.id)
   }
 
   function sendDraft(_destination: (typeof SEND_DESTINATIONS)[number]["id"]) {
@@ -72,95 +92,135 @@ export function MessageCard({
     setDraftOpen(false)
   }
 
-  if (isCriticalLab && message.labResult) {
-    const lab = message.labResult
+  const actions = [message.primaryAction, message.secondaryAction].filter(
+    Boolean,
+  ) as CardAction[]
 
-    return (
-      <article
-        className={cn(
-          "overflow-hidden rounded-lg border border-border bg-card transition-shadow hover:shadow-sm",
-          approved && "opacity-70",
-        )}
-      >
+  return (
+    <article
+      className={cn(
+        "overflow-hidden rounded-lg border border-border bg-card transition-shadow hover:shadow-sm",
+        approved && "opacity-70",
+      )}
+    >
+      {/* Stripe */}
+      {isAttention ? (
         <div className="flex items-center justify-between gap-3 bg-[#FCEBEA] px-4 py-2.5">
           <div className="flex items-center gap-2 text-[#B42318]">
             <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-            <span className="text-sm font-semibold">Critical</span>
+            <span className="text-sm font-semibold">
+              {message.urgencyLabel ?? "Critical"}
+            </span>
           </div>
           <span className="text-sm font-medium text-[#B42318]">
             {formatAlertAge(message.receivedAt)}
           </span>
         </div>
+      ) : (
+        <div className="flex items-center justify-between gap-3 bg-muted/60 px-4 py-2.5">
+          <span className="text-sm font-semibold text-muted-foreground">
+            {channelLabel(message.channel)}
+          </span>
+          <span className="text-sm font-medium text-muted-foreground">
+            {formatAlertAge(message.receivedAt)}
+          </span>
+        </div>
+      )}
 
-        <div className="flex flex-col gap-4 p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
-                {message.patient.initials}
-              </span>
-              <div>
-                <p className="text-base font-semibold text-foreground">{message.patient.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {message.patient.age}
-                  {message.patient.sex} · {channelLabel(message.channel)}
-                </p>
-              </div>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              className="rounded-md border-primary text-primary hover:bg-primary/5 hover:text-primary"
-              onClick={() => onReviewChart(message)}
-            >
-              <FileText aria-hidden="true" />
-              View chart
-            </Button>
-          </div>
-
-          <div className="flex items-end justify-between gap-4 rounded-md bg-muted/40 px-4 py-3.5">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">
-                {lab.name}
-                <span className="font-normal text-muted-foreground/80"> · {lab.date}</span>
-              </p>
-              <p className="mt-0.5 text-2xl font-semibold tracking-tight text-[#B42318]">
-                {lab.value}{" "}
-                <span className="text-lg font-semibold">{lab.unit}</span>
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs font-medium text-muted-foreground">{lab.priorLabel}</p>
-              <p className="mt-0.5 text-lg font-medium text-foreground/80">{lab.priorValue}</p>
-            </div>
-          </div>
-
-          <p className="pb-3 text-sm leading-relaxed text-foreground">{message.recommendation}</p>
-
-          {approved ? (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-approve-soft px-3 py-2 text-sm font-medium text-approve-foreground">
-              <Check className="size-4" aria-hidden="true" />
-              Handled
+      <div className="flex flex-col gap-4 p-5">
+        {/* Patient row */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
+              {message.patient.initials}
             </span>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                className="h-10 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-                onClick={() => onApprove(message.id)}
-              >
-                <Phone aria-hidden="true" />
-                Page on-call
-              </Button>
-              <Button
-                variant="outline"
-                className="h-10 rounded-md"
-                onClick={() => onApprove(message.id)}
-              >
-                <Flag aria-hidden="true" />
-                Flag callback
-              </Button>
+            <div>
+              <p className="text-base font-semibold text-foreground">
+                {message.patient.name}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {message.patient.age}
+                {message.patient.sex} · {channelLabel(message.channel)}
+              </p>
             </div>
-          )}
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-md border-primary text-primary hover:bg-primary/5 hover:text-primary"
+            onClick={() => onReviewChart(message)}
+          >
+            <FileText aria-hidden="true" />
+            View chart
+          </Button>
+        </div>
 
+        {/* Top insight: lab comparison or short distill */}
+        {message.labResult ? (
+          <LabInsight lab={message.labResult} />
+        ) : message.insight ? (
+          <TextInsight insight={message.insight} />
+        ) : null}
+
+        {/* Patient message */}
+        {message.bodySource && (
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {bodySourceLabel(message.bodySource)}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-foreground">
+              {message.preview}
+            </p>
+          </div>
+        )}
+
+        {/* Clinical note: lab alerts, cards without a patient body, or
+            informational status when there is no insight distill. */}
+        {(!message.bodySource || message.labResult || !message.insight) && (
+          <p className="text-sm leading-relaxed text-foreground">
+            {message.recommendation}
+          </p>
+        )}
+
+        {/* Primary actions */}
+        {approved ? (
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-approve-soft px-3 py-2 text-sm font-medium text-approve-foreground">
+            <Check className="size-4" aria-hidden="true" />
+            Handled
+          </span>
+        ) : (
+          <div
+            className={cn(
+              "grid gap-2",
+              actions.length > 1 ? "grid-cols-2" : "grid-cols-1",
+            )}
+          >
+            {actions.map((action) => {
+              const Icon = action.id === "recategorize"
+                ? ArrowLeftRight
+                : ACTION_ICONS[action.icon]
+              const isOutline = action.variant === "outline"
+              return (
+                <Button
+                  key={action.id}
+                  variant={isOutline ? "outline" : "default"}
+                  className={cn(
+                    "h-10 rounded-md",
+                    !isOutline &&
+                      "bg-primary text-primary-foreground hover:bg-primary/90",
+                  )}
+                  onClick={() => handleAction(action)}
+                >
+                  <Icon aria-hidden="true" />
+                  {action.label}
+                </Button>
+              )
+            })}
+          </div>
+        )}
+
+        {/* Reply footer */}
+        {showReply && (
           <div className="border-t border-border pt-1">
             <button
               type="button"
@@ -169,15 +229,18 @@ export function MessageCard({
               aria-expanded={draftOpen}
             >
               <ChevronDown
-                className={cn("size-4 transition-transform", draftOpen && "rotate-180")}
+                className={cn(
+                  "size-4 transition-transform",
+                  draftOpen && "rotate-180",
+                )}
                 aria-hidden="true"
               />
-              Draft a reply instead
+              Reply message
             </button>
             {draftOpen && (
               <div className="pb-1">
                 <label htmlFor={`draft-${message.id}`} className="sr-only">
-                  Draft reply
+                  Reply message
                 </label>
                 <textarea
                   id={`draft-${message.id}`}
@@ -198,7 +261,10 @@ export function MessageCard({
                       <ChevronDown className="size-3.5" aria-hidden="true" />
                     </Menu.Trigger>
                     <Menu.Portal>
-                      <Menu.Positioner className="z-50 outline-none" sideOffset={4}>
+                      <Menu.Positioner
+                        className="z-50 outline-none"
+                        sideOffset={4}
+                      >
                         <Menu.Popup className="min-w-[11.5rem] origin-[var(--transform-origin)] rounded-md border border-border bg-card py-1 shadow-md outline-none">
                           {SEND_DESTINATIONS.map((option) => (
                             <Menu.Item
@@ -228,101 +294,80 @@ export function MessageCard({
               </div>
             )}
           </div>
-        </div>
-      </article>
-    )
-  }
-
-  return (
-    <article
-      className={cn(
-        "overflow-hidden rounded-lg border border-border bg-card transition-shadow hover:shadow-sm",
-        approved && "opacity-70",
-      )}
-    >
-      <div className="flex flex-col gap-4 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
-              {message.patient.initials}
-            </span>
-            <div>
-              <p className="text-base font-semibold text-foreground">{message.patient.name}</p>
-              <p className="text-sm text-muted-foreground">
-                {message.patient.age}
-                {message.patient.sex} · {channelLabel(message.channel)} ·{" "}
-                {formatAlertAge(message.receivedAt)}
-              </p>
-            </div>
-          </div>
-          <Button size="sm" variant="outline" onClick={() => onReviewChart(message)}>
-            View chart
-          </Button>
-        </div>
-
-        <div>
-          <p className="text-sm font-medium text-foreground">{message.subject}</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{message.preview}</p>
-        </div>
-
-        {editing ? (
-          <div>
-            <label htmlFor={`edit-${message.id}`} className="sr-only">
-              Edit recommendation
-            </label>
-            <textarea
-              id={`edit-${message.id}`}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={3}
-              className="w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            />
-            <div className="mt-2 flex gap-2">
-              <Button size="sm" onClick={saveEdit}>
-                <Check aria-hidden="true" />
-                Save
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setDraft(message.recommendation)
-                  setEditing(false)
-                }}
-              >
-                <X aria-hidden="true" />
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <p className="text-sm leading-relaxed text-foreground">{message.recommendation}</p>
         )}
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-          {approved ? (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-approve-soft px-3 py-1.5 text-sm font-medium text-approve-foreground">
-              <Check className="size-4" aria-hidden="true" />
-              Approved
-            </span>
-          ) : (
-            <>
-              <Button size="sm" onClick={() => onApprove(message.id)}>
-                <Check aria-hidden="true" />
-                Approve
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setEditing((v) => !v)}>
-                <Pencil aria-hidden="true" />
-                Edit
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => onRecategorize(message)}>
-                <ArrowLeftRight aria-hidden="true" />
-                Recategorize
-              </Button>
-            </>
-          )}
-        </div>
       </div>
     </article>
+  )
+}
+
+function LabInsight({ lab }: { lab: NonNullable<TriageMessage["labResult"]> }) {
+  const critical = lab.severity === "critical"
+  return (
+    <div className="flex items-end justify-between gap-4 rounded-md bg-muted/40 px-4 py-3.5">
+      <div>
+        <p className="text-xs font-medium text-muted-foreground">
+          {lab.name}
+          <span className="font-normal text-muted-foreground/80"> · {lab.date}</span>
+        </p>
+        <p
+          className={cn(
+            "mt-0.5 text-2xl font-semibold tracking-tight",
+            critical ? "text-[#B42318]" : "text-foreground",
+          )}
+        >
+          {lab.value} <span className="text-lg font-semibold">{lab.unit}</span>
+        </p>
+      </div>
+      <div className="text-right">
+        <p className="text-xs font-medium text-muted-foreground">{lab.priorLabel}</p>
+        <p className="mt-0.5 text-lg font-medium text-foreground/80">
+          {lab.priorValue}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function TextInsight({
+  insight,
+}: {
+  insight: NonNullable<TriageMessage["insight"]>
+}) {
+  const critical = insight.tone === "critical"
+  const hasPrior = Boolean(insight.priorLabel && insight.priorValue)
+
+  return (
+    <div
+      className={cn(
+        "rounded-md bg-muted/40 px-4 py-3.5",
+        hasPrior && "flex items-end justify-between gap-4",
+      )}
+    >
+      <div>
+        {insight.label && (
+          <p className="text-xs font-medium text-muted-foreground">{insight.label}</p>
+        )}
+        <p
+          className={cn(
+            "text-base font-semibold tracking-tight",
+            insight.label && "mt-0.5",
+            critical ? "text-[#B42318]" : "text-foreground",
+            !insight.label && !hasPrior && "leading-snug",
+          )}
+        >
+          {insight.value}
+        </p>
+      </div>
+      {hasPrior && (
+        <div className="text-right">
+          <p className="text-xs font-medium text-muted-foreground">
+            {insight.priorLabel}
+          </p>
+          <p className="mt-0.5 text-lg font-medium text-foreground/80">
+            {insight.priorValue}
+          </p>
+        </div>
+      )}
+    </div>
   )
 }
