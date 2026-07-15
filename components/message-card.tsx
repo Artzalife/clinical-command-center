@@ -29,7 +29,7 @@ const SEND_DESTINATIONS = [
 type MessageCardProps = {
   message: TriageMessage
   approved: boolean
-  onApprove: (id: string) => void
+  onApprove: (id: string, resolvedVia: string) => void
   onEdit: (id: string, text: string) => void
   onRecategorize: (message: TriageMessage) => void
   onReviewChart: (message: TriageMessage) => void
@@ -83,12 +83,12 @@ export function MessageCard({
     if (action.id === "approve-send") {
       onEdit(message.id, draft.trim() || message.draftReply)
     }
-    onApprove(message.id)
+    onApprove(message.id, action.label)
   }
 
-  function sendDraft(_destination: (typeof SEND_DESTINATIONS)[number]["id"]) {
+  function sendDraft(destination: (typeof SEND_DESTINATIONS)[number]) {
     onEdit(message.id, draft.trim() || message.draftReply)
-    onApprove(message.id)
+    onApprove(message.id, destination.label)
     setDraftOpen(false)
   }
 
@@ -269,7 +269,7 @@ export function MessageCard({
                           {SEND_DESTINATIONS.map((option) => (
                             <Menu.Item
                               key={option.id}
-                              onClick={() => sendDraft(option.id)}
+                              onClick={() => sendDraft(option)}
                               className="cursor-pointer px-3 py-2 text-sm text-foreground outline-none data-[highlighted]:bg-muted"
                             >
                               {option.label}

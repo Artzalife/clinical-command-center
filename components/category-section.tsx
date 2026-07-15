@@ -9,7 +9,7 @@ type CategorySectionProps = {
   category: CategoryConfig
   messages: TriageMessage[]
   approvedIds: Set<string>
-  onApprove: (id: string) => void
+  onApprove: (id: string, resolvedVia: string) => void
   onEdit: (id: string, text: string) => void
   onRecategorize: (message: TriageMessage) => void
   onReviewChart: (message: TriageMessage) => void

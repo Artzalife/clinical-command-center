@@ -1,4 +1,6 @@
+import Link from "next/link"
 import { Activity, Check, Clock } from "lucide-react"
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 type CommandHeaderProps = {
@@ -6,6 +8,7 @@ type CommandHeaderProps = {
   resolved: number
   lastResolvedAt: Date | null
   physicianName: string
+  showProgress?: boolean
 }
 
 function formatResolvedTime(date: Date): string {
@@ -17,8 +20,9 @@ export function CommandHeader({
   resolved,
   lastResolvedAt,
   physicianName,
+  showProgress = true,
 }: CommandHeaderProps) {
-  const complete = total > 0 && resolved >= total
+  const complete = showProgress && total > 0 && resolved >= total
   const Icon = complete ? Check : Clock
 
   return (
@@ -30,7 +34,9 @@ export function CommandHeader({
           </div>
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-foreground">
-              Patient message center
+              <Link href="/" className="transition-colors hover:text-primary">
+                Patient message center
+              </Link>
             </h1>
             <p className="text-sm text-muted-foreground">
               {physicianName} · Internal Medicine
@@ -38,47 +44,58 @@ export function CommandHeader({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div
-            className={cn(
-              "flex items-center gap-2 rounded-full border px-3.5 py-1.5",
-              complete
-                ? "border-approve/25 bg-approve-soft"
-                : "border-border bg-muted/50",
-            )}
-            aria-live="polite"
-          >
-            <Icon
+        {showProgress && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div
               className={cn(
-                "size-3.5 shrink-0",
-                complete ? "text-approve-foreground" : "text-muted-foreground",
+                "flex items-center gap-2 rounded-full border px-3.5 py-1.5",
+                complete
+                  ? "border-approve/25 bg-approve-soft"
+                  : "border-border bg-muted/50",
               )}
-              aria-hidden="true"
-            />
-            <span
+              aria-live="polite"
+            >
+              <Icon
+                className={cn(
+                  "size-3.5 shrink-0",
+                  complete ? "text-approve-foreground" : "text-muted-foreground",
+                )}
+                aria-hidden="true"
+              />
+              <span
+                className={cn(
+                  "text-sm",
+                  complete ? "text-approve-foreground" : "text-muted-foreground",
+                )}
+              >
+                <span className="font-semibold text-foreground">
+                  {resolved} of {total}
+                </span>{" "}
+                resolved
+                {lastResolvedAt && (
+                  <>
+                    {" "}
+                    <span className="text-muted-foreground/80" aria-hidden="true">
+                      ·
+                    </span>{" "}
+                    <time dateTime={lastResolvedAt.toISOString()}>
+                      {formatResolvedTime(lastResolvedAt)}
+                    </time>
+                  </>
+                )}
+              </span>
+            </div>
+            <Link
+              href="/archive"
               className={cn(
-                "text-sm",
-                complete ? "text-approve-foreground" : "text-muted-foreground",
+                buttonVariants({ variant: "ghost", size: "sm" }),
+                "text-muted-foreground hover:text-foreground",
               )}
             >
-              <span className="font-semibold text-foreground">
-                {resolved} of {total}
-              </span>{" "}
-              resolved
-              {lastResolvedAt && (
-                <>
-                  {" "}
-                  <span className="text-muted-foreground/80" aria-hidden="true">
-                    ·
-                  </span>{" "}
-                  <time dateTime={lastResolvedAt.toISOString()}>
-                    {formatResolvedTime(lastResolvedAt)}
-                  </time>
-                </>
-              )}
-            </span>
+              View archive
+            </Link>
           </div>
-        </div>
+        )}
       </div>
     </header>
   )
