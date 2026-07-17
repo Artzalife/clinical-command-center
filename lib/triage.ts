@@ -125,7 +125,7 @@ export const BUCKETS: BucketConfig[] = [
   },
   {
     id: "auto-routed",
-    label: "Auto-routed",
+    label: "Routing recommendations",
     description: "Visit recommendations and care-team handoffs",
     tone: "routed",
     icon: Users,

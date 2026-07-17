@@ -69,7 +69,7 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
                 {bucket.id === "auto-routed" ? (
                   <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     <span className="font-medium text-foreground">{autoRoutedCount}</span>{" "}
-                    auto-routed to care team
+                    auto-routed
                   </p>
                 ) : (
                   <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">

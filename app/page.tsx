@@ -98,6 +98,7 @@ export default function Page() {
                   onEdit={handleEdit}
                   onRecategorize={setRecatMessage}
                   onReviewChart={setChartMessage}
+                  hideParentHeader={activeFilter !== null}
                 />
               ))}
             </div>

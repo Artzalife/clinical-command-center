@@ -19,6 +19,8 @@ type BucketSectionProps = {
   onEdit: (id: string, text: string) => void
   onRecategorize: (message: TriageMessage) => void
   onReviewChart: (message: TriageMessage) => void
+  /** Hide the parent bucket header (e.g. when a filter is active). */
+  hideParentHeader?: boolean
 }
 
 export function BucketSection({
@@ -30,6 +32,7 @@ export function BucketSection({
   onEdit,
   onRecategorize,
   onReviewChart,
+  hideParentHeader = false,
 }: BucketSectionProps) {
   const stages = bucket.stageIds
     .map((id) => ({
@@ -44,10 +47,13 @@ export function BucketSection({
   const Icon = bucket.icon
   const total = stages.reduce((sum, stage) => sum + stage.messages.length, 0)
   const autoRoutedCount = stageCounts.routed ?? 0
-  const showParentHeader = stages.length > 1
+  const showParentHeader = stages.length > 1 && !hideParentHeader
 
   return (
-    <section aria-labelledby={`bucket-${bucket.id}`} className="scroll-mt-6">
+    <section
+      aria-labelledby={showParentHeader ? `bucket-${bucket.id}` : undefined}
+      className="scroll-mt-6"
+    >
       {showParentHeader && (
         <div className="mb-6 flex items-center gap-3">
           <span className={cn("flex size-9 items-center justify-center rounded-xl", tone.iconWrap)}>
@@ -71,7 +77,7 @@ export function BucketSection({
               </span>
               {bucket.id === "auto-routed" && autoRoutedCount > 0 && (
                 <span className="text-xs font-medium text-muted-foreground">
-                  {autoRoutedCount} auto-routed to care team
+                  {autoRoutedCount} auto-routed
                 </span>
               )}
             </div>

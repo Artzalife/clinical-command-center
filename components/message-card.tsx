@@ -161,10 +161,19 @@ export function MessageCard({
 
         {/* Patient message */}
         {message.bodySource && (
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {bodySourceLabel(message.bodySource)}
-            </p>
+          <div className="pt-2">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {bodySourceLabel(message.bodySource)}
+              </p>
+              <button
+                type="button"
+                onClick={() => onReviewChart(message)}
+                className="text-xs font-medium text-primary transition-colors hover:text-primary/80"
+              >
+                View thread
+              </button>
+            </div>
             <p className="mt-1 text-sm leading-relaxed text-foreground">
               {message.preview}
             </p>
