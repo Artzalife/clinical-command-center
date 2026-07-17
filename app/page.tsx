@@ -92,13 +92,11 @@ export default function Page() {
                   key={bucket.id}
                   bucket={bucket}
                   messages={messages.filter((m) => bucket.stageIds.includes(m.category))}
-                  stageCounts={counts}
                   approvedIds={approvedIds}
                   onApprove={handleApprove}
                   onEdit={handleEdit}
                   onRecategorize={setRecatMessage}
                   onReviewChart={setChartMessage}
-                  hideParentHeader={activeFilter !== null}
                 />
               ))}
             </div>
