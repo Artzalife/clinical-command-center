@@ -14,6 +14,8 @@ import {
   Send,
   Pill,
   Bell,
+  CalendarPlus,
+  MessageCircleQuestion,
   type LucideIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -42,7 +44,8 @@ const ACTION_ICONS: Record<ActionIcon, LucideIcon> = {
   send: Send,
   pill: Pill,
   bell: Bell,
-  "check-check": Check,
+  calendar: CalendarPlus,
+  "message-question": MessageCircleQuestion,
 }
 
 function formatAlertAge(receivedAt: string): string {
@@ -153,12 +156,8 @@ export function MessageCard({
           </Button>
         </div>
 
-        {/* Top insight: lab comparison or short distill */}
-        {message.labResult ? (
-          <LabInsight lab={message.labResult} />
-        ) : message.insight ? (
-          <TextInsight insight={message.insight} />
-        ) : null}
+        {/* Top insight: a short decision-oriented distill */}
+        {message.insight ? <TextInsight insight={message.insight} /> : null}
 
         {/* Patient message */}
         {message.bodySource && (
@@ -172,9 +171,27 @@ export function MessageCard({
           </div>
         )}
 
-        {/* Clinical note: lab alerts, cards without a patient body, or
-            informational status when there is no insight distill. */}
-        {(!message.bodySource || message.labResult || !message.insight) && (
+        {message.followUp && (
+          <div className="rounded-md border border-border bg-muted/40 px-3.5 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-medium text-muted-foreground">
+                Follow-up in the same thread
+              </p>
+              <span className="text-xs text-muted-foreground">
+                {formatAlertAge(message.followUp.receivedAt)}
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-foreground">{message.followUp.text}</p>
+            {message.followUp.duplicate && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Duplicate detected · original queue item retained
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Informational cards without an insight still show the AI outcome. */}
+        {(!message.bodySource || !message.insight) && (
           <p className="text-sm leading-relaxed text-foreground">
             {message.recommendation}
           </p>
@@ -299,34 +316,6 @@ export function MessageCard({
         )}
       </div>
     </article>
-  )
-}
-
-function LabInsight({ lab }: { lab: NonNullable<TriageMessage["labResult"]> }) {
-  const critical = lab.severity === "critical"
-  return (
-    <div className="flex items-end justify-between gap-4 rounded-md bg-muted/40 px-4 py-3.5">
-      <div>
-        <p className="text-xs font-medium text-muted-foreground">
-          {lab.name}
-          <span className="font-normal text-muted-foreground/80"> · {lab.date}</span>
-        </p>
-        <p
-          className={cn(
-            "mt-0.5 text-2xl font-semibold tracking-tight",
-            critical ? "text-[#B42318]" : "text-foreground",
-          )}
-        >
-          {lab.value} <span className="text-lg font-semibold">{lab.unit}</span>
-        </p>
-      </div>
-      <div className="text-right">
-        <p className="text-xs font-medium text-muted-foreground">{lab.priorLabel}</p>
-        <p className="mt-0.5 text-lg font-medium text-foreground/80">
-          {lab.priorValue}
-        </p>
-      </div>
-    </div>
   )
 }
 

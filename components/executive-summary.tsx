@@ -1,13 +1,13 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import { CATEGORIES, type CategoryId } from "@/lib/triage"
+import { BUCKETS, type BucketId, type CategoryId } from "@/lib/triage"
 import { TONE_STYLES } from "@/components/tone-styles"
 
 type ExecutiveSummaryProps = {
   counts: Record<CategoryId, number>
-  activeFilter: CategoryId | null
-  onSelect: (id: CategoryId | null) => void
+  activeFilter: BucketId | null
+  onSelect: (id: BucketId | null) => void
 }
 
 export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSummaryProps) {
@@ -30,18 +30,22 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {CATEGORIES.map((cat) => {
-          const tone = TONE_STYLES[cat.tone]
-          const isActive = activeFilter === cat.id
-          const count = counts[cat.id] ?? 0
-          const Icon = cat.icon
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {BUCKETS.map((bucket) => {
+          const tone = TONE_STYLES[bucket.tone]
+          const isActive = activeFilter === bucket.id
+          const total = bucket.stageIds.reduce(
+            (sum, stageId) => sum + (counts[stageId] ?? 0),
+            0,
+          )
+          const autoRoutedCount = counts.routed ?? 0
+          const Icon = bucket.icon
           return (
             <button
-              key={cat.id}
+              key={bucket.id}
               type="button"
               aria-pressed={isActive}
-              onClick={() => onSelect(isActive ? null : cat.id)}
+              onClick={() => onSelect(isActive ? null : bucket.id)}
               className={cn(
                 "group flex flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                 isActive ? tone.filterActive : "border-border",
@@ -57,14 +61,21 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
                   <Icon className="size-4.5" aria-hidden="true" />
                 </span>
                 <span className="text-2xl font-semibold tabular-nums text-foreground">
-                  {count}
+                  {total}
                 </span>
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">{cat.label}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  {cat.description}
-                </p>
+                <p className="text-sm font-semibold text-foreground">{bucket.label}</p>
+                {bucket.id === "auto-routed" ? (
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    <span className="font-medium text-foreground">{autoRoutedCount}</span>{" "}
+                    auto-routed to care team
+                  </p>
+                ) : (
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    {bucket.description}
+                  </p>
+                )}
               </div>
             </button>
           )

@@ -3,14 +3,15 @@
 import { useMemo, useState } from "react"
 import { Sparkles, X } from "lucide-react"
 import {
-  CATEGORIES,
+  BUCKETS,
   INITIAL_MESSAGES,
+  type BucketId,
   type CategoryId,
   type TriageMessage,
 } from "@/lib/triage"
 import { CommandHeader } from "@/components/command-header"
 import { ExecutiveSummary } from "@/components/executive-summary"
-import { CategorySection } from "@/components/category-section"
+import { BucketSection } from "@/components/bucket-section"
 import { RecategorizeDialog } from "@/components/recategorize-dialog"
 import { ChartPanel } from "@/components/chart-panel"
 import { useResolutions } from "@/components/resolutions-provider"
@@ -18,7 +19,7 @@ import { useResolutions } from "@/components/resolutions-provider"
 export default function Page() {
   const [messages, setMessages] = useState<TriageMessage[]>(INITIAL_MESSAGES)
   const { approvedIds, lastResolvedAt, resolveMessage, hydrated } = useResolutions()
-  const [activeFilter, setActiveFilter] = useState<CategoryId | null>(null)
+  const [activeFilter, setActiveFilter] = useState<BucketId | null>(null)
   const [recatMessage, setRecatMessage] = useState<TriageMessage | null>(null)
   const [chartMessage, setChartMessage] = useState<TriageMessage | null>(null)
   const [learnedNote, setLearnedNote] = useState<string | null>(null)
@@ -27,7 +28,9 @@ export default function Page() {
     const base: Record<CategoryId, number> = {
       "needs-attention": 0,
       "needs-review": 0,
-      "ready-to-approve": 0,
+      "refill-requests": 0,
+      "route-to-visit": 0,
+      "needs-clarification": 0,
       routed: 0,
     }
     for (const m of messages) base[m.category] += 1
@@ -42,9 +45,9 @@ export default function Page() {
     return count
   }, [messages, approvedIds])
 
-  const visibleCategories = activeFilter
-    ? CATEGORIES.filter((c) => c.id === activeFilter)
-    : CATEGORIES
+  const visibleBuckets = activeFilter
+    ? BUCKETS.filter((bucket) => bucket.id === activeFilter)
+    : BUCKETS
 
   function handleApprove(id: string, resolvedVia: string) {
     const message = messages.find((m) => m.id === id)
@@ -83,12 +86,13 @@ export default function Page() {
           <ExecutiveSummary counts={counts} activeFilter={activeFilter} onSelect={setActiveFilter} />
 
           <div className="mx-auto max-w-[1400px] px-8 pt-8">
-            <div className="flex flex-col gap-10">
-              {visibleCategories.map((category) => (
-                <CategorySection
-                  key={category.id}
-                  category={category}
-                  messages={messages.filter((m) => m.category === category.id)}
+            <div className="flex flex-col gap-12">
+              {visibleBuckets.map((bucket) => (
+                <BucketSection
+                  key={bucket.id}
+                  bucket={bucket}
+                  messages={messages.filter((m) => bucket.stageIds.includes(m.category))}
+                  stageCounts={counts}
                   approvedIds={approvedIds}
                   onApprove={handleApprove}
                   onEdit={handleEdit}

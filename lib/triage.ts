@@ -1,18 +1,28 @@
 import type { LucideIcon } from "lucide-react"
 import {
   AlertTriangle,
+  CalendarPlus,
   ClipboardList,
-  CheckCircle2,
+  MessageCircleQuestion,
+  Pill,
   Users,
 } from "lucide-react"
 
 export type CategoryId =
   | "needs-attention"
   | "needs-review"
-  | "ready-to-approve"
+  | "refill-requests"
+  | "route-to-visit"
+  | "needs-clarification"
   | "routed"
 
-export type CategoryTone = "attention" | "review" | "approve" | "routed"
+export type CategoryTone =
+  | "attention"
+  | "review"
+  | "refill"
+  | "visit"
+  | "clarification"
+  | "routed"
 
 export type CategoryConfig = {
   id: CategoryId
@@ -26,35 +36,111 @@ export const CATEGORIES: CategoryConfig[] = [
   {
     id: "needs-attention",
     label: "Needs Attention",
-    description: "Requires a clinical decision now",
+    description: "Clinical risk requires action now",
     tone: "attention",
     icon: AlertTriangle,
   },
   {
     id: "needs-review",
     label: "Needs Review",
-    description: "AI drafted, awaiting your read",
+    description: "Resolvable in the message thread",
     tone: "review",
     icon: ClipboardList,
   },
   {
-    id: "ready-to-approve",
-    label: "Ready to Approve",
-    description: "High-confidence recommendations",
-    tone: "approve",
-    icon: CheckCircle2,
+    id: "refill-requests",
+    label: "Refill Requests",
+    description: "AI checked, clinician approves",
+    tone: "refill",
+    icon: Pill,
+  },
+  {
+    id: "route-to-visit",
+    label: "Route to Visit",
+    description: "Needs assessment or medication change",
+    tone: "visit",
+    icon: CalendarPlus,
+  },
+  {
+    id: "needs-clarification",
+    label: "Needs Clarification",
+    description: "More information needed first",
+    tone: "clarification",
+    icon: MessageCircleQuestion,
   },
   {
     id: "routed",
     label: "Routed to Care Team",
-    description: "Handled by staff, informational",
+    description: "Administrative, handled by staff",
     tone: "routed",
     icon: Users,
   },
 ]
 
 export function getCategory(id: CategoryId): CategoryConfig {
-  return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0]
+  return CATEGORIES.find((category) => category.id === id) ?? CATEGORIES[0]
+}
+
+/** Top-level inbox buckets — stages nest under these for scanning. */
+export type BucketId =
+  | "clinical-attention"
+  | "refill-requests"
+  | "needs-clarification"
+  | "auto-routed"
+
+export type BucketConfig = {
+  id: BucketId
+  label: string
+  description: string
+  tone: CategoryTone
+  icon: LucideIcon
+  /** Stage order inside this bucket (severe / actionable first). */
+  stageIds: CategoryId[]
+}
+
+export const BUCKETS: BucketConfig[] = [
+  {
+    id: "clinical-attention",
+    label: "Clinical attention needed",
+    description: "Severe risk first, then in-thread review",
+    tone: "attention",
+    icon: AlertTriangle,
+    stageIds: ["needs-attention", "needs-review"],
+  },
+  {
+    id: "refill-requests",
+    label: "Refill requests",
+    description: "AI checked, clinician approves",
+    tone: "refill",
+    icon: Pill,
+    stageIds: ["refill-requests"],
+  },
+  {
+    id: "needs-clarification",
+    label: "Needs clarification",
+    description: "More information needed first",
+    tone: "clarification",
+    icon: MessageCircleQuestion,
+    stageIds: ["needs-clarification"],
+  },
+  {
+    id: "auto-routed",
+    label: "Auto-routed",
+    description: "Visit recommendations and care-team handoffs",
+    tone: "routed",
+    icon: Users,
+    stageIds: ["route-to-visit", "routed"],
+  },
+]
+
+export function getBucket(id: BucketId): BucketConfig {
+  return BUCKETS.find((bucket) => bucket.id === id) ?? BUCKETS[0]
+}
+
+export function getBucketForCategory(categoryId: CategoryId): BucketConfig {
+  return (
+    BUCKETS.find((bucket) => bucket.stageIds.includes(categoryId)) ?? BUCKETS[0]
+  )
 }
 
 export type Patient = {
@@ -68,17 +154,6 @@ export type Patient = {
   recentVitals: string
 }
 
-export type LabResult = {
-  name: string
-  value: string
-  unit: string
-  date: string
-  priorValue: string
-  priorLabel: string
-  severity: "critical" | "abnormal" | "normal"
-}
-
-/** Short scannable highlight that distills the card for a quick decision. */
 export type CardInsight = {
   label?: string
   value: string
@@ -96,7 +171,8 @@ export type ActionIcon =
   | "send"
   | "pill"
   | "bell"
-  | "check-check"
+  | "calendar"
+  | "message-question"
 
 export type CardAction = {
   id: string
@@ -105,11 +181,16 @@ export type CardAction = {
   variant?: "primary" | "outline"
 }
 
+export type ThreadFollowUp = {
+  text: string
+  receivedAt: string
+  duplicate: boolean
+}
+
 export type TriageMessage = {
   id: string
   patient: Patient
   receivedAt: string
-  /** MVP: all inbox messages originate from the patient portal. */
   channel: "Portal"
   subject: string
   preview: string
@@ -118,632 +199,390 @@ export type TriageMessage = {
   uncertain?: boolean
   reasoning: string[]
   recommendation: string
-  /** AI-written patient reply starter — physician must review before send. */
   draftReply: string
-  /** Red-stripe label for needs-attention cards (e.g. Critical, Urgent). */
-  urgencyLabel?: string
-  labResult?: LabResult
-  /** Optional top insight; omit when it would not aid a decision. */
+  urgencyLabel?: "Critical" | "Urgent"
   insight?: CardInsight
-  /** Patient-originated body under the insight. */
   bodySource?: BodySource
-  /** Omit for informational cards (e.g. Routed) with no physician CTA. */
   primaryAction?: CardAction
   secondaryAction?: CardAction
   showReply?: boolean
+  followUp?: ThreadFollowUp
 }
 
 export const INITIAL_MESSAGES: TriageMessage[] = [
-  // ── Needs Attention ──────────────────────────────────────────────
   {
-    id: "m2",
+    id: "attention-hemoptysis",
     patient: {
-      name: "Marcus Bell",
-      age: 54,
+      name: "Daniel Brooks",
+      age: 46,
       sex: "M",
-      mrn: "MRN 39907",
-      initials: "MB",
-      summary: "Hypertension and hyperlipidemia. Usually well controlled at home.",
-      meds: ["Amlodipine 10mg daily", "Atorvastatin 40mg daily"],
-      recentVitals: "Home BP avg ~132/84 · last office BP 138/86",
+      mrn: "MRN 48172",
+      initials: "DB",
+      summary: "Former smoker. No recent respiratory evaluation.",
+      meds: ["Lisinopril 10mg daily"],
+      recentVitals: "Last visit 11 months ago · no recent chest imaging",
     },
-    receivedAt: "12 min ago",
+    receivedAt: "8 min ago",
     channel: "Portal",
-    subject: "Home BP keeps reading very high",
+    subject: "Coughing up some blood",
     preview:
-      "My home cuff has read 198/112, then 194/108, three times this morning. Mild headache behind my eyes but no chest pain or shortness of breath. I already took my usual amlodipine. Okay to wait for my visit next week, or do you want me to come in today?",
+      "I've had this cough for 2 weeks and now there's some blood in what I'm coughing up.",
     category: "needs-attention",
-    confidence: 0.44,
-    reasoning: ["Severe Hypertension", "New Symptom", "Chart Review Required"],
-    recommendation:
-      "Repeated severe home BP with headache. Same-day physician review — not a routine portal reply.",
-    draftReply:
-      "Hi Marcus — thank you for sending these readings so quickly. Numbers in this range need same-day attention rather than waiting for next week's visit. Please call our office now at the number on your portal, or reply here and keep monitoring your BP. If you develop chest pain, shortness of breath, vision changes, or confusion, use emergency services.",
-    urgencyLabel: "Critical",
-    insight: {
-      value: "Home BP ~198/112 · mild headache",
-      tone: "critical",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
-    secondaryAction: { id: "flag-callback", label: "Flag callback", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m1",
-    patient: {
-      name: "Eleanor Vance",
-      age: 68,
-      sex: "F",
-      mrn: "MRN 48213",
-      initials: "EV",
-      summary: "Type 2 diabetes, hypertension. Last A1c 7.9%.",
-      meds: ["Metformin 1000mg BID", "Lisinopril 20mg daily"],
-      recentVitals: "BP 148/92 · HR 78 · last visit 6 wks ago",
-    },
-    receivedAt: "7 min ago",
-    channel: "Portal",
-    subject: "Chest tightness since this morning",
-    preview:
-      "I've had a heavy feeling in my chest since I woke up and it gets worse when I walk to the mailbox. A little short of breath too.",
-    category: "needs-attention",
-    confidence: 0.42,
-    uncertain: true,
-    reasoning: ["New Symptom", "Symptom Progression", "Chart Review Required"],
-    recommendation:
-      "Possible cardiac symptoms in a high-risk patient. Escalate for physician review.",
-    draftReply:
-      "Hi Eleanor — I'm glad you reached out. Chest tightness and shortness of breath with activity are symptoms we take seriously, especially with your history. Please call the office today so we can arrange same-day evaluation. If the pain worsens, you feel faint, or breathing becomes harder, seek emergency care right away.",
-    urgencyLabel: "Urgent",
-    insight: {
-      value: "Possible cardiac symptoms in a high-risk patient.",
-      tone: "critical",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
-    secondaryAction: { id: "flag-callback", label: "Flag callback", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m10",
-    patient: {
-      name: "Raymond Cole",
-      age: 71,
-      sex: "M",
-      mrn: "MRN 43880",
-      initials: "RC",
-      summary: "CHF (HFpEF), CKD stage 3. On loop diuretic.",
-      meds: ["Furosemide 40mg daily", "Carvedilol 12.5mg BID", "Lisinopril 10mg"],
-      recentVitals: "Weight up 4 lb in 5 days · last EF 55%",
-    },
-    receivedAt: "18 min ago",
-    channel: "Portal",
-    subject: "Can't catch my breath lying down",
-    preview:
-      "I've gained about 4 pounds this week and last night I couldn't lie flat without gasping. Ankles are more swollen than usual. Using pillows to sleep.",
-    category: "needs-attention",
-    confidence: 0.51,
-    reasoning: ["Symptom Progression", "Heart Failure Risk", "Chart Review Required"],
-    recommendation:
-      "Possible CHF exacerbation with orthopnea and rapid weight gain. Same-day clinical review.",
-    draftReply:
-      "Hi Raymond — the weight gain, orthopnea, and ankle swelling you described sound like fluid overload and deserve prompt follow-up. Please call today for a same-day check; we may need to adjust your diuretic. If breathing worsens at rest or you can't speak in full sentences, seek emergency care.",
-    urgencyLabel: "Urgent",
-    insight: {
-      value: "Orthopnea · +4 lb · ankle swelling",
-      tone: "critical",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
-    secondaryAction: { id: "flag-callback", label: "Flag callback", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m11",
-    patient: {
-      name: "Anita Desai",
-      age: 45,
-      sex: "F",
-      mrn: "MRN 51994",
-      initials: "AD",
-      summary: "Migraine history. No known CAD.",
-      meds: ["Sumatriptan PRN"],
-      recentVitals: "Last visit 3 months ago",
-    },
-    receivedAt: "25 min ago",
-    channel: "Portal",
-    subject: "Worst headache of my life",
-    preview:
-      "Sudden worst headache of my life about an hour ago. Neck feels stiff and light bothers my eyes. I'm nauseous. This is not like my usual migraines.",
-    category: "needs-attention",
-    confidence: 0.35,
-    uncertain: true,
-    reasoning: ["New Symptom", "Neurologic Red Flag", "Chart Review Required"],
-    recommendation:
-      "Thunderclap headache with meningismus features. Direct to ED evaluation now.",
-    draftReply:
-      "Hi Anita — a sudden “worst of my life” headache that feels different from your migraines needs urgent evaluation. Please seek emergency care now rather than waiting for a routine reply so we can rule out serious causes. We're here for follow-up afterward.",
-    urgencyLabel: "Critical",
-    insight: {
-      value: "Thunderclap headache ≠ usual migraine",
-      tone: "critical",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
-    secondaryAction: { id: "flag-callback", label: "Flag callback", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-
-  // ── Needs Review ─────────────────────────────────────────────────
-  {
-    id: "m3",
-    patient: {
-      name: "Priya Nair",
-      age: 41,
-      sex: "F",
-      mrn: "MRN 51120",
-      initials: "PN",
-      summary: "Asthma, well controlled. Seasonal allergies.",
-      meds: ["Albuterol PRN", "Fluticasone inhaler"],
-      recentVitals: "Last visit 4 months ago · no acute issues",
-    },
-    receivedAt: "34 min ago",
-    channel: "Portal",
-    subject: "Cough lingering after a cold",
-    preview:
-      "My cold is mostly gone but I still have a dry cough at night for about a week. Using my rescue inhaler a bit more than usual.",
-    category: "needs-review",
-    confidence: 0.74,
-    reasoning: ["Symptom Progression", "Existing Care Plan"],
-    recommendation:
-      "Continue controller inhaler, add nighttime dosing guidance, offer visit if not improved in 5 days.",
-    draftReply:
-      "Hi Priya — sorry the cough is lingering. Continue your controller inhaler as prescribed, and you can use your rescue inhaler at night if needed. If you're not clearly improving in about 5 days, or if wheezing/shortness of breath worsens, message us or schedule a visit and we'll reassess.",
-    insight: {
-      label: "Symptom pattern",
-      value: "Night cough · ↑ rescue inhaler use",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
-    secondaryAction: { id: "recategorize", label: "Recategorize", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m4",
-    patient: {
-      name: "Dennis Okoye",
-      age: 60,
-      sex: "M",
-      mrn: "MRN 44781",
-      initials: "DO",
-      summary: "Hypertension. Adherent, stable readings at home.",
-      meds: ["Amlodipine 5mg daily"],
-      recentVitals: "Home BP avg 126/78 · last visit 2 months ago",
-    },
-    receivedAt: "48 min ago",
-    channel: "Portal",
-    subject: "Question about home BP readings",
-    preview:
-      "My morning readings have been around 130/82. Is that okay or should I be worried? Everything else feels normal.",
-    category: "needs-review",
-    confidence: 0.81,
-    reasoning: ["Existing Care Plan", "Administrative Request"],
-    recommendation:
-      "Readings within goal — continue current regimen and recheck at next scheduled visit.",
-    draftReply:
-      "Hi Dennis — readings around 130/82 are within your goal range, so no change is needed right now. Keep taking amlodipine as prescribed and continue home checks. We'll review again at your next visit — message us sooner if readings stay above 140/90 or you feel unwell.",
-    insight: {
-      label: "Home BP",
-      value: "~130/82 · within goal",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
-    secondaryAction: { id: "recategorize", label: "Recategorize", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m12",
-    patient: {
-      name: "Helen Park",
-      age: 52,
-      sex: "F",
-      mrn: "MRN 48602",
-      initials: "HP",
-      summary: "Osteoarthritis of knee. Trialing PT.",
-      meds: ["Acetaminophen PRN", "Diclofenac gel"],
-      recentVitals: "Last ortho note 2 weeks ago",
-    },
-    receivedAt: "55 min ago",
-    channel: "Portal",
-    subject: "Knee still hurting after PT",
-    preview:
-      "I've done 4 weeks of physical therapy but going down stairs still hurts a lot. Can we talk about next steps or whether I need imaging?",
-    category: "needs-review",
-    confidence: 0.76,
-    reasoning: ["Symptom Progression", "Existing Care Plan"],
-    recommendation:
-      "Acknowledge PT progress, outline NSAID/topical plan, offer imaging or follow-up if pain limits function.",
-    draftReply:
-      "Hi Helen — thank you for the update on PT. Some stair pain can persist after 4 weeks; we can adjust pain control and discuss imaging if function is still limited. Reply here if you'd like us to schedule a follow-up visit to plan next steps.",
-    insight: {
-      label: "Knee OA",
-      value: "4 wks PT · stairs still limited",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
-    secondaryAction: { id: "recategorize", label: "Recategorize", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m13",
-    patient: {
-      name: "Luis Ortega",
-      age: 38,
-      sex: "M",
-      mrn: "MRN 53140",
-      initials: "LO",
-      summary: "Seasonal allergic rhinitis.",
-      meds: ["Cetirizine 10mg PRN"],
-      recentVitals: "Last visit 9 months ago",
-    },
-    receivedAt: "1 hr ago",
-    channel: "Portal",
-    subject: "Allergies are worse this spring",
-    preview:
-      "Congestion and itchy eyes every morning. Cetirizine helps a little but not enough for work. Is there something stronger I should try?",
-    category: "needs-review",
-    confidence: 0.84,
-    reasoning: ["Existing Care Plan", "Medication Question"],
-    recommendation:
-      "Suggest added intranasal steroid, continue oral antihistamine, return if no improvement in 1–2 weeks.",
-    draftReply:
-      "Hi Luis — when daily cetirizine isn't enough, adding a steroid nasal spray (like fluticasone) often helps this time of year. Use it once daily for 1–2 weeks and continue the oral antihistamine. Message us if symptoms aren't better by then.",
-    insight: {
-      label: "Allergy control",
-      value: "Partial response to cetirizine",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
-    secondaryAction: { id: "recategorize", label: "Recategorize", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m14",
-    patient: {
-      name: "Carmen Blake",
-      age: 63,
-      sex: "F",
-      mrn: "MRN 42118",
-      initials: "CB",
-      summary: "Type 2 diabetes. On metformin. Last A1c 7.2%.",
-      meds: ["Metformin 1000mg BID"],
-      recentVitals: "Home glucose fasting 110–130",
-    },
-    receivedAt: "1 hr ago",
-    channel: "Portal",
-    subject: "Confused about my new diet plan",
-    preview:
-      "The handout says to limit carbs at dinner but I'm not sure what counts. Can someone clarify with simple examples for breakfast and dinner?",
-    category: "needs-review",
-    confidence: 0.79,
-    reasoning: ["Patient Education", "Existing Care Plan"],
-    recommendation:
-      "Send plain-language carb guidance with meal examples; offer nutrition follow-up if needed.",
-    draftReply:
-      "Hi Carmen — happy to clarify. Aim for a palm-sized portion of carbs at meals (e.g., 1 slice toast or ½ cup oatmeal at breakfast; ½–1 cup rice/pasta or a small potato at dinner) plus protein and vegetables. Want a quick nutrition visit? We can arrange one.",
-    insight: {
-      label: "Education",
-      value: "Diet plan clarification needed",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
-    secondaryAction: { id: "recategorize", label: "Recategorize", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m15",
-    patient: {
-      name: "Jonah Reed",
-      age: 27,
-      sex: "M",
-      mrn: "MRN 54012",
-      initials: "JR",
-      summary: "Healthy. Mild acne on topical therapy.",
-      meds: ["Adapalene gel nightly"],
-      recentVitals: "Last visit 5 months ago",
-    },
-    receivedAt: "2 hr ago",
-    channel: "Portal",
-    subject: "Skin peeling from acne cream",
-    preview:
-      "My face is red and peeling after using the adapalene every night. Should I stop it or use it less often?",
-    category: "needs-review",
-    confidence: 0.88,
-    reasoning: ["Medication Side Effect", "Existing Care Plan"],
-    recommendation:
-      "Advise every-other-night use, moisturizer buffer, resume nightly when tolerated.",
-    draftReply:
-      "Hi Jonah — peeling and redness are common when starting adapalene. Use it every other night for 1–2 weeks with a gentle moisturizer, then return to nightly if tolerated. Stop and message us if you get swelling, oozing, or severe burning.",
-    insight: {
-      label: "Adapalene",
-      value: "Irritation · space dosing",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
-    secondaryAction: { id: "recategorize", label: "Recategorize", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-
-  // ── Ready to Approve ─────────────────────────────────────────────
-  {
-    id: "m5",
-    patient: {
-      name: "Sofia Ramirez",
-      age: 36,
-      sex: "F",
-      mrn: "MRN 50233",
-      initials: "SR",
-      summary: "Hypothyroidism. Stable, annual monitoring.",
-      meds: ["Levothyroxine 75mcg daily"],
-      recentVitals: "TSH normal 2 months ago",
-    },
-    receivedAt: "1 hr ago",
-    channel: "Portal",
-    subject: "Need a refill on my thyroid med",
-    preview:
-      "Hi, can I get a refill for my levothyroxine 75mcg? I'm almost out and I take it every morning.",
-    category: "ready-to-approve",
     confidence: 0.96,
-    reasoning: ["Prescription Refill", "Standing Protocol", "Existing Care Plan"],
+    reasoning: ["Hemoptysis", "Persistent Cough", "No Recent Visit"],
     recommendation:
-      "Approve 90-day refill under standing refill protocol. No dose change indicated.",
+      "Hemoptysis after a two-week cough requires prompt clinical assessment.",
     draftReply:
-      "Hi Sofia — your levothyroxine refill is approved for 90 days and sent to your pharmacy. Keep taking 75 mcg each morning on an empty stomach. Reach out if you notice new symptoms before your next labs.",
+      "Hi Daniel — coughing up blood after a persistent cough needs prompt evaluation. Please call our office now so we can assess you today. If the bleeding increases, you become short of breath, feel faint, or develop chest pain, seek emergency care.",
+    urgencyLabel: "Urgent",
     insight: {
-      label: "Levothyroxine 75 mcg",
-      value: "Protocol OK · last fill 89d",
-      priorLabel: "Refills left",
-      priorValue: "2",
+      label: "Risk signal",
+      value: "Hemoptysis after 2-week cough",
+      tone: "critical",
     },
     bodySource: "patient",
-    primaryAction: { id: "send-refill", label: "Send refill", icon: "pill" },
-    secondaryAction: { id: "flag-callback", label: "Flag review", icon: "flag", variant: "outline" },
+    primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
+    secondaryAction: {
+      id: "flag-callback",
+      label: "Flag callback",
+      icon: "flag",
+      variant: "outline",
+    },
     showReply: true,
   },
   {
-    id: "m6",
+    id: "attention-pediatric-fever",
     patient: {
-      name: "Walter Kim",
-      age: 72,
+      name: "Mia Torres",
+      age: 7,
+      sex: "F",
+      mrn: "MRN 53704",
+      initials: "MT",
+      summary: "Pediatric patient. No significant medical history.",
+      meds: ["Acetaminophen as needed"],
+      recentVitals: "Last well-child visit 4 months ago",
+    },
+    receivedAt: "14 min ago",
+    channel: "Portal",
+    subject: "104 fever for two days",
+    preview:
+      "My daughter has had a 104° fever for 2 days and is barely responding to me.",
+    category: "needs-attention",
+    confidence: 0.99,
+    reasoning: ["Pediatric Fever", "Altered Responsiveness", "Critical Symptoms"],
+    recommendation:
+      "High fever with decreased responsiveness in a child requires immediate escalation.",
+    draftReply:
+      "Please seek emergency care for Mia now. A 104° fever with decreased responsiveness needs immediate in-person evaluation. Do not wait for a portal response; call emergency services if she is difficult to wake or you cannot transport her safely.",
+    urgencyLabel: "Critical",
+    insight: {
+      label: "Critical symptoms",
+      value: "104° fever · barely responsive",
+      tone: "critical",
+    },
+    bodySource: "patient-summary",
+    primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
+    secondaryAction: {
+      id: "flag-callback",
+      label: "Flag callback",
+      icon: "flag",
+      variant: "outline",
+    },
+    showReply: true,
+  },
+  {
+    id: "review-buried-request",
+    patient: {
+      name: "Angela Morris",
+      age: 58,
+      sex: "F",
+      mrn: "MRN 45931",
+      initials: "AM",
+      summary: "Type 2 diabetes. Recent A1c 7.4%.",
+      meds: ["Metformin 1000mg twice daily"],
+      recentVitals: "Last visit 3 months ago · BP 126/78",
+    },
+    receivedAt: "29 min ago",
+    channel: "Portal",
+    subject: "Concerns after my last appointment",
+    preview:
+      "I wanted to explain everything that happened at my last visit and why I felt dismissed. I have been trying to follow the plan, but it has been frustrating and I still have questions about what the other provider told me. Also, can you refill my metformin? I've been having some dizziness.",
+    category: "needs-review",
+    confidence: 0.9,
+    reasoning: ["Buried Request Detected", "Refill Request", "New Dizziness"],
+    recommendation:
+      "AI extracted a metformin refill request and new dizziness from a long, unstructured message.",
+    draftReply:
+      "Hi Angela — thank you for explaining what happened. I’m sorry you felt dismissed. I also saw your request for a metformin refill and your note about dizziness. Before we finalize the refill, please tell us when the dizziness started, how often it happens, and whether you have checked your blood sugar during an episode.",
+    insight: {
+      label: "Buried request detected",
+      value: "Metformin refill + new dizziness",
+    },
+    bodySource: "patient",
+    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
+    secondaryAction: {
+      id: "recategorize",
+      label: "Recategorize",
+      icon: "flag",
+      variant: "outline",
+    },
+    showReply: true,
+  },
+  {
+    id: "review-medication-question",
+    patient: {
+      name: "Robert Chen",
+      age: 64,
       sex: "M",
-      mrn: "MRN 41055",
-      initials: "WK",
-      summary: "Osteoarthritis, hypertension. Stable.",
-      meds: ["Amlodipine 10mg", "Acetaminophen PRN"],
-      recentVitals: "Last visit 5 weeks ago",
+      mrn: "MRN 41796",
+      initials: "RC",
+      summary: "Hypertension, stable on current regimen.",
+      meds: ["Losartan 50mg daily"],
+      recentVitals: "Home BP average 128/80 · last creatinine normal",
+    },
+    receivedAt: "42 min ago",
+    channel: "Portal",
+    subject: "Can I take ibuprofen?",
+    preview:
+      "Is it okay to take my blood pressure medicine with ibuprofen? I have a headache.",
+    category: "needs-review",
+    confidence: 0.94,
+    reasoning: ["Medication Question", "Resolvable In Thread", "Existing Care Plan"],
+    recommendation:
+      "A concise medication-safety reply can resolve this question in-thread.",
+    draftReply:
+      "Hi Robert — an occasional dose of ibuprofen may be acceptable, but it can raise blood pressure and affect kidney function when combined with blood pressure medicines. Acetaminophen is generally preferred for a simple headache if you can take it safely. Please let us know how severe the headache is and avoid frequent ibuprofen use without discussing it with us.",
+    insight: {
+      label: "Medication question",
+      value: "Losartan + ibuprofen",
+    },
+    bodySource: "patient",
+    primaryAction: { id: "approve-send", label: "Approve + Send", icon: "send" },
+    secondaryAction: {
+      id: "recategorize",
+      label: "Recategorize",
+      icon: "flag",
+      variant: "outline",
+    },
+    showReply: true,
+  },
+  {
+    id: "refill-lisinopril",
+    patient: {
+      name: "James Kim",
+      age: 61,
+      sex: "M",
+      mrn: "MRN 40318",
+      initials: "JK",
+      summary: "Hypertension, controlled. Seen three months ago.",
+      meds: ["Lisinopril 20mg daily"],
+      recentVitals: "BP 124/76 · potassium and creatinine normal",
+    },
+    receivedAt: "51 min ago",
+    channel: "Portal",
+    subject: "Lisinopril refill",
+    preview: "Can I get a refill on my lisinopril? I'm almost out.",
+    category: "refill-requests",
+    confidence: 0.98,
+    reasoning: ["Maintenance Refill", "Recent Visit", "Monitoring Current"],
+    recommendation:
+      "Maintenance refill meets protocol; clinician review remains required.",
+    draftReply:
+      "Hi James — your lisinopril refill has been approved and sent to your pharmacy. Continue taking 20 mg daily as prescribed. Please contact us if your home blood pressure changes or you develop any side effects.",
+    insight: {
+      label: "Lisinopril 20 mg",
+      value: "Protocol met · monitoring current",
+    },
+    bodySource: "patient",
+    primaryAction: { id: "approve-refill", label: "Approve refill", icon: "pill" },
+    secondaryAction: {
+      id: "flag-review",
+      label: "Flag review",
+      icon: "flag",
+      variant: "outline",
+    },
+    showReply: true,
+  },
+  {
+    id: "visit-uti",
+    patient: {
+      name: "Samantha Reed",
+      age: 35,
+      sex: "F",
+      mrn: "MRN 52644",
+      initials: "SR",
+      summary: "Prior uncomplicated UTI 18 months ago. No recent visit.",
+      meds: ["None"],
+      recentVitals: "No visit in 14 months · no current urine testing",
     },
     receivedAt: "1 hr ago",
     channel: "Portal",
-    subject: "Refill for my blood pressure pill",
+    subject: "I think I have another UTI",
     preview:
-      "Please refill my amlodipine 10mg. I haven't missed doses and I'm due in a few days.",
-    category: "ready-to-approve",
-    confidence: 0.94,
-    reasoning: ["Prescription Refill", "Standing Protocol"],
-    recommendation: "Approve 90-day refill under standing refill protocol.",
-    draftReply:
-      "Hi Walter — your amlodipine 10 mg refill is approved for 90 days and on its way to your pharmacy. Glad to hear you've been consistent with doses. Message us if your home readings change or you have side effects.",
-    insight: {
-      label: "Amlodipine 10 mg",
-      value: "Protocol OK · adherent",
-      priorLabel: "Refills left",
-      priorValue: "1",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "send-refill", label: "Send refill", icon: "pill" },
-    secondaryAction: { id: "flag-callback", label: "Flag review", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m16",
-    patient: {
-      name: "Nora Nguyen",
-      age: 49,
-      sex: "F",
-      mrn: "MRN 46771",
-      initials: "NN",
-      summary: "GERD, well controlled on PPI.",
-      meds: ["Omeprazole 20mg daily"],
-      recentVitals: "Last visit 4 months ago",
-    },
-    receivedAt: "2 hr ago",
-    channel: "Portal",
-    subject: "Omeprazole running low",
-    preview:
-      "Can you send another refill of omeprazole 20mg to my usual pharmacy? It's been working well.",
-    category: "ready-to-approve",
+      "I think I have a UTI again — burning when I pee. Can you send something to the pharmacy?",
+    category: "route-to-visit",
     confidence: 0.95,
-    reasoning: ["Prescription Refill", "Standing Protocol"],
-    recommendation: "Approve 90-day omeprazole refill under standing protocol.",
+    reasoning: ["New Symptom", "Antibiotic Request", "Assessment Required"],
+    recommendation:
+      "A new urinary symptom and antibiotic request require assessment rather than an in-thread prescription.",
     draftReply:
-      "Hi Nora — omeprazole 20 mg refill is approved for 90 days and sent to your usual pharmacy. Continue once daily as it's been helping. Let us know if heartburn returns.",
+      "Hi Samantha — burning with urination can have several causes, and we need a brief visit and urine test before prescribing an antibiotic. I’ve sent a request to scheduling for the next available visit. Please seek urgent care sooner if you develop fever, vomiting, back pain, or feel significantly worse.",
     insight: {
-      label: "Omeprazole 20 mg",
-      value: "Stable · protocol OK",
+      label: "Visit needed",
+      value: "New urinary symptoms · antibiotic request",
     },
     bodySource: "patient",
-    primaryAction: { id: "send-refill", label: "Send refill", icon: "pill" },
-    secondaryAction: { id: "flag-callback", label: "Flag review", icon: "flag", variant: "outline" },
+    primaryAction: {
+      id: "send-appointment",
+      label: "Send appointment request",
+      icon: "calendar",
+    },
+    secondaryAction: {
+      id: "recategorize",
+      label: "Recategorize",
+      icon: "flag",
+      variant: "outline",
+    },
+    showReply: true,
+    followUp: {
+      text: "Helllooo?? Did anyone see my message from yesterday??",
+      receivedAt: "18 min ago",
+      duplicate: true,
+    },
+  },
+  {
+    id: "visit-dose-change",
+    patient: {
+      name: "Leah Bennett",
+      age: 43,
+      sex: "F",
+      mrn: "MRN 51807",
+      initials: "LB",
+      summary: "Anxiety and depression. Medication change discussed but not finalized.",
+      meds: ["Sertraline 50mg daily"],
+      recentVitals: "Seen last week · dose change deferred pending reassessment",
+    },
+    receivedAt: "1 hr ago",
+    channel: "Portal",
+    subject: "Can you send the new dose?",
+    preview:
+      "We talked about changing my dose last week but I really can't talk about medication right now — my husband is having an affair and I'm a mess. Can you just send the new prescription?",
+    category: "route-to-visit",
+    confidence: 0.97,
+    reasoning: ["Dose Change", "Emotional Distress", "Re-evaluation Required"],
+    recommendation:
+      "Recent visit does not make an unfinalized dose change safe to approve during acute emotional distress.",
+    draftReply:
+      "Hi Leah — I’m sorry you’re going through this. Because the dose change was not finalized and you’re dealing with a major new stressor, we should check in before changing the prescription. I’ve asked scheduling to arrange a prompt visit. If you feel unsafe or are thinking about harming yourself, call 988 or seek emergency help now.",
+    insight: {
+      label: "Human review required",
+      value: "Dose change + acute emotional distress",
+    },
+    bodySource: "patient",
+    primaryAction: {
+      id: "send-appointment",
+      label: "Send appointment request",
+      icon: "calendar",
+    },
+    secondaryAction: {
+      id: "recategorize",
+      label: "Recategorize",
+      icon: "flag",
+      variant: "outline",
+    },
     showReply: true,
   },
   {
-    id: "m17",
+    id: "clarification-call-me",
     patient: {
-      name: "Thomas Greene",
-      age: 67,
+      name: "Mark Ellis",
+      age: 52,
       sex: "M",
-      mrn: "MRN 40392",
-      initials: "TG",
-      summary: "BPH. On tamsulosin, stable.",
-      meds: ["Tamsulosin 0.4mg nightly"],
-      recentVitals: "Last urology note 6 months ago",
-    },
-    receivedAt: "3 hr ago",
-    channel: "Portal",
-    subject: "Need more tamsulosin",
-    preview:
-      "Requesting a refill of tamsulosin 0.4mg. Symptoms still controlled. Same dose please.",
-    category: "ready-to-approve",
-    confidence: 0.93,
-    reasoning: ["Prescription Refill", "Standing Protocol"],
-    recommendation: "Approve 90-day tamsulosin refill under standing protocol.",
-    draftReply:
-      "Hi Thomas — tamsulosin 0.4 mg refill is approved for 90 days. Continue nightly as before since symptoms are controlled. Message us if urinary symptoms worsen.",
-    insight: {
-      label: "Tamsulosin 0.4 mg",
-      value: "Stable symptoms · refill OK",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "send-refill", label: "Send refill", icon: "pill" },
-    secondaryAction: { id: "flag-callback", label: "Flag review", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-  {
-    id: "m18",
-    patient: {
-      name: "Maya Singh",
-      age: 34,
-      sex: "F",
-      mrn: "MRN 52560",
-      initials: "MS",
-      summary: "Oral contraceptive for cycle control.",
-      meds: ["Norgestimate/ethinyl estradiol"],
-      recentVitals: "Last visit 8 months ago · BP normal",
-    },
-    receivedAt: "3 hr ago",
-    channel: "Portal",
-    subject: "Birth control refill",
-    preview:
-      "Hi, I'm almost out of my birth control pills. Can you send a refill to CVS on Market Street?",
-    category: "ready-to-approve",
-    confidence: 0.91,
-    reasoning: ["Prescription Refill", "Standing Protocol"],
-    recommendation: "Approve OC refill under standing protocol; no red flags in chart.",
-    draftReply:
-      "Hi Maya — your birth control refill is approved and sent to the CVS on Market Street. Continue as prescribed. Reach out if you have any new headaches, chest pain, or leg swelling.",
-    insight: {
-      label: "Combined OC",
-      value: "Protocol OK · BP documented",
-    },
-    bodySource: "patient",
-    primaryAction: { id: "send-refill", label: "Send refill", icon: "pill" },
-    secondaryAction: { id: "flag-callback", label: "Flag review", icon: "flag", variant: "outline" },
-    showReply: true,
-  },
-
-  // ── Routed ───────────────────────────────────────────────────────
-  {
-    id: "m7",
-    patient: {
-      name: "Grace Liu",
-      age: 29,
-      sex: "F",
-      mrn: "MRN 52901",
-      initials: "GL",
-      summary: "Healthy. Routine care only.",
-      meds: ["None"],
-      recentVitals: "Last visit 8 months ago",
+      mrn: "MRN 47210",
+      initials: "ME",
+      summary: "Hyperlipidemia. No active concerns documented.",
+      meds: ["Atorvastatin 20mg nightly"],
+      recentVitals: "Last visit 6 months ago",
     },
     receivedAt: "2 hr ago",
     channel: "Portal",
-    subject: "Need a copy of my vaccination records",
-    preview:
-      "Could someone send me my immunization records? I need them for a new employer by next week.",
-    category: "routed",
-    confidence: 0.92,
-    reasoning: ["Administrative Request", "Standing Protocol"],
+    subject: "Please call",
+    preview: "Can you call me?",
+    category: "needs-clarification",
+    confidence: 0.99,
+    uncertain: true,
+    reasoning: ["Insufficient Detail", "Unknown Request", "Clarification Required"],
     recommendation:
-      "Routed to records team — no clinical action required. Physician sign-off not needed.",
+      "The message lacks enough context to assess risk or choose a resolution path.",
     draftReply:
-      "Hi Grace — we've passed your immunization-record request to our records team. They'll send your documents through the portal; please allow 1–2 business days.",
+      "Hi Mark — we’re happy to help. Could you share a few details about what you’d like to discuss, including any symptoms, medication questions, or timing concerns? That will help us route your request to the right person.",
+    insight: {
+      label: "Missing information",
+      value: "No reason or symptoms provided",
+    },
+    bodySource: "patient",
+    primaryAction: {
+      id: "request-details",
+      label: "Request more details",
+      icon: "message-question",
+    },
+    secondaryAction: {
+      id: "recategorize",
+      label: "Recategorize",
+      icon: "flag",
+      variant: "outline",
+    },
+    showReply: true,
+  },
+  {
+    id: "routed-fmla",
+    patient: {
+      name: "Sarah Patel",
+      age: 39,
+      sex: "F",
+      mrn: "MRN 50981",
+      initials: "SP",
+      summary: "Upcoming elective surgery. Leave paperwork pending.",
+      meds: ["None"],
+      recentVitals: "Preoperative visit completed last week",
+    },
+    receivedAt: "3 hr ago",
+    channel: "Portal",
+    subject: "FMLA paperwork for surgery",
+    preview: "Can you fill out my FMLA paperwork for my surgery next month?",
+    category: "routed",
+    confidence: 0.99,
+    reasoning: ["Administrative Request", "Staff-only Routing", "No Clinical Decision"],
+    recommendation:
+      "Automatically routed to the forms team; no clinician action required.",
+    draftReply:
+      "Hi Sarah — your FMLA paperwork request has been routed to our forms team. They’ll review the documents and contact you if anything else is needed.",
     bodySource: "patient",
     showReply: true,
   },
   {
-    id: "m8",
+    id: "routed-reschedule",
     patient: {
-      name: "Hassan Ali",
+      name: "Derek Holt",
       age: 47,
       sex: "M",
-      mrn: "MRN 47320",
-      initials: "HA",
-      summary: "Lower back strain, improving.",
-      meds: ["Ibuprofen PRN", "PT program"],
-      recentVitals: "Seen 3 weeks ago",
-    },
-    receivedAt: "3 hr ago",
-    channel: "Portal",
-    subject: "Want to schedule a follow-up",
-    preview:
-      "I'd like to book a follow-up for my back next week if possible. Mornings work best.",
-    category: "routed",
-    confidence: 0.9,
-    reasoning: ["Scheduling Request", "Administrative Request"],
-    recommendation: "Routed to scheduling. Informational only for physician.",
-    draftReply:
-      "Hi Hassan — thanks for requesting a follow-up. Our scheduling team will reach out with morning openings next week. Reply here if your availability changes.",
-    bodySource: "patient",
-    showReply: true,
-  },
-  {
-    id: "m19",
-    patient: {
-      name: "Irene Walsh",
-      age: 55,
-      sex: "F",
-      mrn: "MRN 44930",
-      initials: "IW",
-      summary: "Stable hypertension.",
-      meds: ["Losartan 50mg daily"],
-      recentVitals: "Last visit 2 months ago",
+      mrn: "MRN 48863",
+      initials: "DH",
+      summary: "Routine follow-up scheduled next week.",
+      meds: ["Amlodipine 5mg daily"],
+      recentVitals: "Last visit 5 months ago",
     },
     receivedAt: "4 hr ago",
     channel: "Portal",
-    subject: "Update my pharmacy on file",
-    preview:
-      "Please change my preferred pharmacy to Walgreens on Oak Avenue. I moved closer to that one.",
+    subject: "Reschedule next week's appointment",
+    preview: "I need to reschedule next week's appointment.",
     category: "routed",
-    confidence: 0.97,
-    reasoning: ["Administrative Request", "Standing Protocol"],
-    recommendation: "Routed to front desk / Rx coord to update pharmacy preference.",
+    confidence: 0.99,
+    reasoning: ["Scheduling Request", "Staff-only Routing", "No Clinical Decision"],
+    recommendation:
+      "Automatically routed to scheduling; no clinician action required.",
     draftReply:
-      "Hi Irene — we've updated your preferred pharmacy request for our front desk team. They'll confirm Walgreens on Oak Avenue on your profile shortly.",
-    bodySource: "patient",
-    showReply: true,
-  },
-  {
-    id: "m20",
-    patient: {
-      name: "Peter Moss",
-      age: 41,
-      sex: "M",
-      mrn: "MRN 51288",
-      initials: "PM",
-      summary: "Healthy. Pre-op forms pending for elective procedure.",
-      meds: ["None"],
-      recentVitals: "Pre-op labs ordered by surgery",
-    },
-    receivedAt: "5 hr ago",
-    channel: "Portal",
-    subject: "Forms for my upcoming surgery",
-    preview:
-      "The surgery center asked me to confirm you received my clearance paperwork. Can someone check?",
-    category: "routed",
-    confidence: 0.89,
-    reasoning: ["Administrative Request", "Standing Protocol"],
-    recommendation: "Routed to care coordinator to confirm pre-op packet status.",
-    draftReply:
-      "Hi Peter — we've routed your pre-op paperwork question to our care coordinator, who will confirm status with the surgery center and update you in the portal.",
+      "Hi Derek — your request has been sent to our scheduling team. They’ll contact you with options to reschedule next week’s appointment.",
     bodySource: "patient",
     showReply: true,
   },

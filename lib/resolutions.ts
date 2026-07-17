@@ -12,8 +12,9 @@ export type ResolvedAction = {
   resolvedAt: string
 }
 
-const APPROVED_IDS_KEY = "pmc-approved-ids"
-const RESOLUTIONS_KEY = "pmc-resolutions"
+// Versioned keys intentionally start the revised taxonomy with clean demo state.
+const APPROVED_IDS_KEY = "pmc-v2-approved-ids"
+const RESOLUTIONS_KEY = "pmc-v2-resolutions"
 
 function todayAt(hour: number, minute: number): string {
   const d = new Date()
@@ -24,44 +25,26 @@ function todayAt(hour: number, minute: number): string {
 /** Demo history shown before any live session actions. */
 export const SEEDED_RESOLUTIONS: ResolvedAction[] = [
   {
-    id: "seed-1",
-    patientName: "James Kim",
-    subject: "Refill request, lisinopril",
-    categoryId: "ready-to-approve",
-    categoryLabel: "Ready to Approve",
-    severity: "Routine",
-    resolvedVia: "Approved",
-    resolvedAt: todayAt(10, 42),
-  },
-  {
-    id: "seed-2",
+    id: "auto-routed-fmla",
+    messageId: "routed-fmla",
     patientName: "Sarah Patel",
-    subject: "Follow-up on rash, photo attached",
-    categoryId: "needs-review",
-    categoryLabel: "Needs Review",
-    severity: "Urgent",
-    resolvedVia: "Replied",
-    resolvedAt: todayAt(10, 15),
-  },
-  {
-    id: "seed-3",
-    patientName: "Derek Holt",
-    subject: "Sudden vision changes, one eye",
-    categoryId: "needs-attention",
-    categoryLabel: "Needs Attention",
-    severity: "Critical",
-    resolvedVia: "Paged on-call",
-    resolvedAt: todayAt(9, 50),
-  },
-  {
-    id: "seed-4",
-    patientName: "Priya Nair",
-    subject: "Atorvastatin, 90-day continuation",
-    categoryId: "ready-to-approve",
-    categoryLabel: "Ready to Approve",
+    subject: "FMLA paperwork for surgery",
+    categoryId: "routed",
+    categoryLabel: "Routed to Care Team",
     severity: "Routine",
-    resolvedVia: "Batch approved",
-    resolvedAt: todayAt(9, 30),
+    resolvedVia: "Auto-routed to forms team",
+    resolvedAt: todayAt(9, 42),
+  },
+  {
+    id: "auto-routed-reschedule",
+    messageId: "routed-reschedule",
+    patientName: "Derek Holt",
+    subject: "Reschedule next week's appointment",
+    categoryId: "routed",
+    categoryLabel: "Routed to Care Team",
+    severity: "Routine",
+    resolvedVia: "Auto-routed to scheduling",
+    resolvedAt: todayAt(9, 35),
   },
 ]
 

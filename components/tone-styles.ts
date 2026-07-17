@@ -36,7 +36,7 @@ export const TONE_STYLES: Record<CategoryTone, ToneStyle> = {
     chipActive: "ring-2 ring-review/40",
     filterActive: "border-2 border-review bg-card",
   },
-  approve: {
+  refill: {
     dot: "bg-approve",
     iconWrap: "bg-approve-soft text-approve-foreground",
     softBg: "bg-approve-soft",
@@ -46,6 +46,28 @@ export const TONE_STYLES: Record<CategoryTone, ToneStyle> = {
     chip: "bg-approve-soft text-approve-foreground border-approve/20",
     chipActive: "ring-2 ring-approve/40",
     filterActive: "border-2 border-approve bg-card",
+  },
+  visit: {
+    dot: "bg-primary",
+    iconWrap: "bg-accent text-accent-foreground",
+    softBg: "bg-accent",
+    softBorder: "border-primary/25",
+    text: "text-primary",
+    accentBar: "bg-primary",
+    chip: "bg-accent text-accent-foreground border-primary/20",
+    chipActive: "ring-2 ring-primary/40",
+    filterActive: "border-2 border-primary bg-card",
+  },
+  clarification: {
+    dot: "bg-review",
+    iconWrap: "bg-review-soft text-review-foreground",
+    softBg: "bg-review-soft",
+    softBorder: "border-review/25",
+    text: "text-review-foreground",
+    accentBar: "bg-review",
+    chip: "bg-review-soft text-review-foreground border-review/20",
+    chipActive: "ring-2 ring-review/40",
+    filterActive: "border-2 border-review bg-card",
   },
   routed: {
     dot: "bg-routed",

@@ -13,6 +13,8 @@ type CategorySectionProps = {
   onEdit: (id: string, text: string) => void
   onRecategorize: (message: TriageMessage) => void
   onReviewChart: (message: TriageMessage) => void
+  /** Quieter heading when nested under a parent bucket. */
+  nested?: boolean
 }
 
 export function CategorySection({
@@ -23,6 +25,7 @@ export function CategorySection({
   onEdit,
   onRecategorize,
   onReviewChart,
+  nested = false,
 }: CategorySectionProps) {
   if (messages.length === 0) return null
   const tone = TONE_STYLES[category.tone]
@@ -30,11 +33,23 @@ export function CategorySection({
 
   return (
     <section aria-labelledby={`section-${category.id}`} className="scroll-mt-6">
-      <div className="mb-4 flex items-center gap-3">
-        <span className={cn("flex size-8 items-center justify-center rounded-lg", tone.iconWrap)}>
-          <Icon className="size-4" aria-hidden="true" />
+      <div className={cn("mb-4 flex items-center gap-3", nested && "mb-3")}>
+        <span
+          className={cn(
+            "flex items-center justify-center rounded-lg",
+            nested ? "size-7" : "size-8",
+            tone.iconWrap,
+          )}
+        >
+          <Icon className={cn(nested ? "size-3.5" : "size-4")} aria-hidden="true" />
         </span>
-        <h3 id={`section-${category.id}`} className="text-base font-semibold text-foreground">
+        <h3
+          id={`section-${category.id}`}
+          className={cn(
+            "font-semibold text-foreground",
+            nested ? "text-sm" : "text-base",
+          )}
+        >
           {category.label}
         </h3>
         <span
@@ -45,7 +60,7 @@ export function CategorySection({
         >
           {messages.length}
         </span>
-        <span className={cn("ml-1 h-px flex-1", "bg-border")} aria-hidden="true" />
+        <span className="ml-1 h-px flex-1 bg-border" aria-hidden="true" />
         <span className="text-xs text-muted-foreground">{category.description}</span>
       </div>
 
