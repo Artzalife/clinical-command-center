@@ -1,11 +1,9 @@
 "use client"
 
 import { useEffect } from "react"
-import { X, Pill, HeartPulse, ClipboardList, Sparkles } from "lucide-react"
+import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { getCategory, type TriageMessage } from "@/lib/triage"
-import { TONE_STYLES } from "@/components/tone-styles"
+import type { TriageMessage } from "@/lib/triage"
 
 type ChartPanelProps = {
   message: TriageMessage | null
@@ -23,119 +21,74 @@ export function ChartPanel({ message, onClose }: ChartPanelProps) {
 
   if (!message) return null
 
-  const category = getCategory(message.category)
-  const tone = TONE_STYLES[category.tone]
-
   return (
-    <div className="fixed inset-0 z-50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8">
       <button
         type="button"
         aria-label="Close chart"
         onClick={onClose}
-        className="absolute inset-0 bg-foreground/20 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-foreground/25 backdrop-blur-[2px]"
       />
-      <aside
+      <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="chart-title"
-        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-border bg-card shadow-lg"
+        className="relative flex h-full max-h-[920px] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span
-              className={cn(
-                "flex size-11 items-center justify-center rounded-full text-sm font-semibold",
-                tone.iconWrap,
-              )}
-            >
-              {message.patient.initials}
-            </span>
-            <div>
-              <h2 id="chart-title" className="text-base font-semibold text-foreground">
-                {message.patient.name}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {message.patient.age}
-                {message.patient.sex} · {message.patient.mrn}
-              </p>
-            </div>
+        <div className="flex items-center justify-between border-b border-border px-5 py-3">
+          <div>
+            <h2 id="chart-title" className="text-sm font-semibold text-foreground">
+              Patient chart
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {message.patient.name} · {message.patient.age}
+              {message.patient.sex} · {message.patient.mrn}
+            </p>
           </div>
           <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close chart">
             <X aria-hidden="true" />
           </Button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          <ChartSection icon={ClipboardList} title="Clinical summary">
-            <p className="text-sm leading-relaxed text-foreground/90">{message.patient.summary}</p>
-          </ChartSection>
-
-          <ChartSection icon={Pill} title="Active medications">
-            <ul className="space-y-1.5">
-              {message.patient.meds.map((med) => (
-                <li
-                  key={med}
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground/90"
-                >
-                  {med}
-                </li>
-              ))}
-            </ul>
-          </ChartSection>
-
-          <ChartSection icon={HeartPulse} title="Recent vitals & activity">
-            <p className="text-sm leading-relaxed text-foreground/90">
-              {message.patient.recentVitals}
-            </p>
-          </ChartSection>
-
-          <ChartSection icon={Sparkles} title="Why AI recommended this">
-            <div className={cn("rounded-xl border p-3.5", tone.softBorder, tone.softBg)}>
-              <p className={cn("text-xs font-semibold", tone.text)}>{category.label}</p>
-              <p className="mt-1 text-sm leading-relaxed text-foreground/90">
-                {message.recommendation}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {message.reasoning.map((tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center rounded-md border border-border bg-card/80 px-2 py-0.5 text-[0.7rem] font-medium text-muted-foreground"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
+        <div className="relative flex-1 overflow-hidden bg-muted/30 p-5 sm:p-8">
+          {/* Wireframe blocks */}
+          <div className="grid h-full grid-cols-12 gap-4 opacity-60">
+            <div className="col-span-3 flex flex-col gap-3">
+              <WireBlock className="h-24" />
+              <WireBlock className="flex-1" />
+              <WireBlock className="h-32" />
             </div>
-          </ChartSection>
+            <div className="col-span-6 flex flex-col gap-3">
+              <WireBlock className="h-14" />
+              <div className="grid flex-1 grid-cols-2 gap-3">
+                <WireBlock />
+                <WireBlock />
+              </div>
+              <WireBlock className="h-40" />
+            </div>
+            <div className="col-span-3 flex flex-col gap-3">
+              <WireBlock className="h-20" />
+              <WireBlock className="h-28" />
+              <WireBlock className="flex-1" />
+            </div>
+          </div>
 
-          <ChartSection icon={ClipboardList} title="Patient message">
-            <p className="text-sm font-medium text-foreground">{message.subject}</p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{message.preview}</p>
-          </ChartSection>
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <p className="max-w-md px-6 text-center text-3xl font-semibold tracking-tight text-foreground/80 sm:text-4xl">
+              Chart will open here
+            </p>
+          </div>
         </div>
-      </aside>
+      </div>
     </div>
   )
 }
 
-function ChartSection({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: typeof Pill
-  title: string
-  children: React.ReactNode
-}) {
+function WireBlock({ className }: { className?: string }) {
   return (
-    <section>
-      <div className="mb-2 flex items-center gap-2">
-        <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {title}
-        </h3>
-      </div>
-      {children}
-    </section>
+    <div
+      aria-hidden="true"
+      className={`rounded-lg border border-dashed border-border/80 bg-muted/50 ${className ?? ""}`}
+    />
   )
 }

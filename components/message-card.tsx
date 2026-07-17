@@ -141,7 +141,14 @@ export function MessageCard({
               </p>
               <p className="text-sm text-muted-foreground">
                 {message.patient.age}
-                {message.patient.sex} · {channelLabel(message.channel)}
+                {message.patient.sex} ·{" "}
+                <button
+                  type="button"
+                  onClick={() => onReviewChart(message)}
+                  className="font-medium text-primary transition-colors hover:text-primary/80"
+                >
+                  View thread
+                </button>
               </p>
             </div>
           </div>
@@ -162,18 +169,9 @@ export function MessageCard({
         {/* Patient message */}
         {message.bodySource && (
           <div className="pt-2">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {bodySourceLabel(message.bodySource)}
-              </p>
-              <button
-                type="button"
-                onClick={() => onReviewChart(message)}
-                className="text-xs font-medium text-primary transition-colors hover:text-primary/80"
-              >
-                View thread
-              </button>
-            </div>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {bodySourceLabel(message.bodySource)}
+            </p>
             <p className="mt-1 text-sm leading-relaxed text-foreground">
               {message.preview}
             </p>
