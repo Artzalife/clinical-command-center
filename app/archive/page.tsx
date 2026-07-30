@@ -1,13 +1,30 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { CommandHeader } from "@/components/command-header"
 import { ArchiveTable } from "@/components/archive-table"
 import { useResolutions } from "@/components/resolutions-provider"
+import { useWorkflowSetup } from "@/components/workflow-setup-provider"
 
 export default function ArchivePage() {
+  const router = useRouter()
+  const { completed } = useWorkflowSetup()
   const { resolutions, approvedIds, hydrated } = useResolutions()
+
+  useEffect(() => {
+    if (!completed) router.replace("/setup")
+  }, [completed, router])
+
+  if (!completed) {
+    return (
+      <main className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Opening workflow setup…
+      </main>
+    )
+  }
 
   return (
     <main className="min-h-screen pb-20">
@@ -17,6 +34,7 @@ export default function ArchivePage() {
         lastResolvedAt={null}
         physicianName="Dr. Amara Chen"
         showProgress={false}
+        activeNav="archive"
       />
 
       <div className="mx-auto max-w-[1400px] px-8 pt-8">
@@ -25,7 +43,7 @@ export default function ArchivePage() {
           className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Return to message center
+          Return to Today&apos;s Overview
         </Link>
 
         <h2 className="mb-4 text-sm font-medium text-muted-foreground">Archive</h2>

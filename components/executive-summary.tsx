@@ -1,16 +1,22 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import { BUCKETS, type BucketId, type CategoryId } from "@/lib/triage"
+import type { BucketConfig, BucketId, CategoryId } from "@/lib/triage"
 import { TONE_STYLES } from "@/components/tone-styles"
 
 type ExecutiveSummaryProps = {
+  buckets: BucketConfig[]
   counts: Record<CategoryId, number>
   activeFilter: BucketId | null
   onSelect: (id: BucketId | null) => void
 }
 
-export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSummaryProps) {
+export function ExecutiveSummary({
+  buckets,
+  counts,
+  activeFilter,
+  onSelect,
+}: ExecutiveSummaryProps) {
   return (
     <section aria-label="Executive summary" className="mx-auto max-w-[1400px] px-8 pt-8">
       <div className="mb-3 flex items-baseline gap-3">
@@ -31,7 +37,7 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {BUCKETS.map((bucket) => {
+        {buckets.map((bucket) => {
           const tone = TONE_STYLES[bucket.tone]
           const isActive = activeFilter === bucket.id
           const total = bucket.stageIds.reduce(
@@ -69,7 +75,7 @@ export function ExecutiveSummary({ counts, activeFilter, onSelect }: ExecutiveSu
                 {bucket.id === "auto-routed" ? (
                   <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     <span className="font-medium text-foreground">{autoRoutedCount}</span>{" "}
-                    auto-routed
+                    care-team routes · {bucket.description}
                   </p>
                 ) : (
                   <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">

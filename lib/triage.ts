@@ -207,6 +207,12 @@ export type TriageMessage = {
   secondaryAction?: CardAction
   showReply?: boolean
   followUp?: ThreadFollowUp
+  /** Soft SLA countdown derived from workflow setup response expectations. */
+  slaCountdown?: string
+  /** Owner from workflow message-ownership prefs. */
+  ownerLabel?: string
+  /** Short guardrail note surfaced on the card. */
+  guardrailNote?: string
 }
 
 export const INITIAL_MESSAGES: TriageMessage[] = [

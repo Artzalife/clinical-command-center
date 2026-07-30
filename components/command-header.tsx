@@ -9,6 +9,8 @@ type CommandHeaderProps = {
   lastResolvedAt: Date | null
   physicianName: string
   showProgress?: boolean
+  slaLabel?: string
+  activeNav?: "overview" | "inbox" | "archive"
 }
 
 function formatResolvedTime(date: Date): string {
@@ -21,6 +23,8 @@ export function CommandHeader({
   lastResolvedAt,
   physicianName,
   showProgress = true,
+  slaLabel,
+  activeNav = "overview",
 }: CommandHeaderProps) {
   const complete = showProgress && total > 0 && resolved >= total
   const Icon = complete ? Check : Clock
@@ -35,17 +39,30 @@ export function CommandHeader({
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-foreground">
               <Link href="/" className="transition-colors hover:text-primary">
-                Patient message center
+                Today&apos;s Overview
               </Link>
             </h1>
             <p className="text-sm text-muted-foreground">
               {physicianName} · Internal Medicine
+              {slaLabel ? ` · ${slaLabel}` : ""}
             </p>
           </div>
         </div>
 
-        {showProgress && (
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <nav className="flex items-center gap-1" aria-label="Primary">
+            <NavLink href="/" active={activeNav === "overview"}>
+              Overview
+            </NavLink>
+            <NavLink href="/inbox" active={activeNav === "inbox"}>
+              Inbox
+            </NavLink>
+            <NavLink href="/archive" active={activeNav === "archive"}>
+              Archive
+            </NavLink>
+          </nav>
+
+          {showProgress && (
             <div
               className={cn(
                 "flex items-center gap-2 rounded-full border px-3.5 py-1.5",
@@ -85,18 +102,34 @@ export function CommandHeader({
                 )}
               </span>
             </div>
-            <Link
-              href="/archive"
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "sm" }),
-                "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              View archive
-            </Link>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </header>
+  )
+}
+
+function NavLink({
+  href,
+  active,
+  children,
+}: {
+  href: string
+  active: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "sm" }),
+        active
+          ? "bg-muted text-foreground"
+          : "text-muted-foreground hover:text-foreground",
+      )}
+      aria-current={active ? "page" : undefined}
+    >
+      {children}
+    </Link>
   )
 }

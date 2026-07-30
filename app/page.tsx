@@ -1,28 +1,50 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { Sparkles, X } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
+import { ShieldCheck, Sparkles, X } from "lucide-react"
 import {
-  BUCKETS,
-  INITIAL_MESSAGES,
   type BucketId,
   type CategoryId,
   type TriageMessage,
 } from "@/lib/triage"
+import {
+  applyPrefsToMessages,
+  buildOverviewTaxonomy,
+} from "@/lib/workflow-setup"
 import { CommandHeader } from "@/components/command-header"
 import { ExecutiveSummary } from "@/components/executive-summary"
 import { BucketSection } from "@/components/bucket-section"
 import { RecategorizeDialog } from "@/components/recategorize-dialog"
 import { ChartPanel } from "@/components/chart-panel"
 import { useResolutions } from "@/components/resolutions-provider"
+import { useWorkflowSetup } from "@/components/workflow-setup-provider"
 
 export default function Page() {
-  const [messages, setMessages] = useState<TriageMessage[]>(INITIAL_MESSAGES)
+  const router = useRouter()
+  const { completed, prefs } = useWorkflowSetup()
+  const [messages, setMessages] = useState<TriageMessage[]>([])
   const { approvedIds, lastResolvedAt, resolveMessage, hydrated } = useResolutions()
   const [activeFilter, setActiveFilter] = useState<BucketId | null>(null)
   const [recatMessage, setRecatMessage] = useState<TriageMessage | null>(null)
   const [chartMessage, setChartMessage] = useState<TriageMessage | null>(null)
   const [learnedNote, setLearnedNote] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!completed || !prefs) {
+      router.replace("/setup")
+    }
+  }, [completed, prefs, router])
+
+  const taxonomy = useMemo(
+    () => (prefs ? buildOverviewTaxonomy(prefs) : null),
+    [prefs],
+  )
+
+  useEffect(() => {
+    if (!prefs || !taxonomy) return
+    setMessages(applyPrefsToMessages(prefs, taxonomy))
+  }, [prefs, taxonomy])
 
   const counts = useMemo(() => {
     const base: Record<CategoryId, number> = {
@@ -45,9 +67,12 @@ export default function Page() {
     return count
   }, [messages, approvedIds])
 
-  const visibleBuckets = activeFilter
-    ? BUCKETS.filter((bucket) => bucket.id === activeFilter)
-    : BUCKETS
+  const visibleBuckets = useMemo(() => {
+    if (!taxonomy) return []
+    return activeFilter
+      ? taxonomy.buckets.filter((bucket) => bucket.id === activeFilter)
+      : taxonomy.buckets
+  }, [taxonomy, activeFilter])
 
   function handleApprove(id: string, resolvedVia: string) {
     const message = messages.find((m) => m.id === id)
@@ -72,6 +97,14 @@ export default function Page() {
     setRecatMessage(null)
   }
 
+  if (!completed || !prefs || !taxonomy) {
+    return (
+      <main className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Opening workflow setup…
+      </main>
+    )
+  }
+
   return (
     <main className="min-h-screen pb-20">
       {hydrated ? (
@@ -81,9 +114,33 @@ export default function Page() {
             resolved={resolvedCount}
             lastResolvedAt={lastResolvedAt}
             physicianName="Dr. Amara Chen"
+            slaLabel={taxonomy.slaLabel}
+            activeNav="overview"
           />
 
-          <ExecutiveSummary counts={counts} activeFilter={activeFilter} onSelect={setActiveFilter} />
+          <section
+            aria-label="Workflow guardrails"
+            className="mx-auto max-w-[1400px] px-8 pt-6"
+          >
+            <div className="flex gap-3 rounded-lg border border-border bg-card px-4 py-3">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground">
+                  Workflow guardrails · {taxonomy.automationLabel}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {taxonomy.guardrails.slice(0, 3).join(" · ")}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <ExecutiveSummary
+            buckets={taxonomy.buckets}
+            counts={counts}
+            activeFilter={activeFilter}
+            onSelect={setActiveFilter}
+          />
 
           <div className="mx-auto max-w-[1400px] px-8 pt-8">
             <div className="flex flex-col gap-12">
@@ -91,6 +148,7 @@ export default function Page() {
                 <BucketSection
                   key={bucket.id}
                   bucket={bucket}
+                  categories={taxonomy.categories}
                   messages={messages.filter((m) => bucket.stageIds.includes(m.category))}
                   approvedIds={approvedIds}
                   onApprove={handleApprove}

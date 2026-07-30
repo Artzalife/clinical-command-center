@@ -122,10 +122,23 @@ export function MessageCard({
               </span>
             </>
           )}
+          {message.ownerLabel && (
+            <>
+              <span className="font-medium text-muted-foreground/70" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-medium text-foreground/80">{message.ownerLabel}</span>
+            </>
+          )}
         </div>
-        <span className="text-sm font-medium text-muted-foreground">
-          {formatAlertAge(message.receivedAt)}
-        </span>
+        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          {message.slaCountdown && (
+            <span className="rounded-md bg-background/80 px-2 py-0.5 text-xs font-medium text-foreground">
+              {message.slaCountdown}
+            </span>
+          )}
+          <span>{formatAlertAge(message.receivedAt)}</span>
+        </div>
       </div>
 
       <div className="flex flex-col gap-4 p-5">
@@ -201,6 +214,12 @@ export function MessageCard({
         {(!message.bodySource || !message.insight) && (
           <p className="text-sm leading-relaxed text-foreground">
             {message.recommendation}
+          </p>
+        )}
+
+        {message.guardrailNote && (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Guardrail: {message.guardrailNote}
           </p>
         )}
 

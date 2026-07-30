@@ -1,14 +1,11 @@
 "use client"
 
-import {
-  getCategory,
-  type BucketConfig,
-  type TriageMessage,
-} from "@/lib/triage"
+import type { BucketConfig, CategoryConfig, TriageMessage } from "@/lib/triage"
 import { CategorySection } from "@/components/category-section"
 
 type BucketSectionProps = {
   bucket: BucketConfig
+  categories: CategoryConfig[]
   messages: TriageMessage[]
   approvedIds: Set<string>
   onApprove: (id: string, resolvedVia: string) => void
@@ -19,6 +16,7 @@ type BucketSectionProps = {
 
 export function BucketSection({
   bucket,
+  categories,
   messages,
   approvedIds,
   onApprove,
@@ -28,7 +26,7 @@ export function BucketSection({
 }: BucketSectionProps) {
   const stages = bucket.stageIds
     .map((id) => ({
-      category: getCategory(id),
+      category: categories.find((c) => c.id === id) ?? categories[0],
       messages: messages.filter((m) => m.category === id),
     }))
     .filter((stage) => stage.messages.length > 0)
