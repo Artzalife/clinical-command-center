@@ -2,20 +2,19 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Check } from "lucide-react"
+import { Check, GripVertical, Plus } from "lucide-react"
 import { SetupShell } from "@/components/workflow-setup/setup-shell"
 import { useWorkflowSetup } from "@/components/workflow-setup-provider"
 import {
+  ATTENTION_SIGNALS,
   CLINICIAN_ROLES,
-  MESSAGE_TYPES,
-  OWNER_OPTIONS,
   PHYSICIAN_DEFAULTS,
+  PRIORITY_ITEMS,
   SAFETY_COMMITMENTS,
-  type ApprovalMode,
+  SITUATION_QUESTIONS,
   type AutomationMode,
   type ClinicianRole,
-  type OwnerRole,
-  type ResponseSla,
+  type SituationAction,
 } from "@/lib/workflow-setup"
 import { cn } from "@/lib/utils"
 
@@ -33,6 +32,9 @@ export function WorkflowSetupWizard() {
   } = useWorkflowSetup()
   const [customRole, setCustomRole] = useState("")
   const [useCustomRole, setUseCustomRole] = useState(false)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [addingUrgent, setAddingUrgent] = useState(false)
+  const [newUrgentLabel, setNewUrgentLabel] = useState("")
 
   useEffect(() => {
     if (completed) router.replace("/")
@@ -41,7 +43,7 @@ export function WorkflowSetupWizard() {
   if (completed) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Continuing to Today&apos;s Overview…
+        Continuing to Smart overview…
       </div>
     )
   }
@@ -52,7 +54,7 @@ export function WorkflowSetupWizard() {
         stepId={stepId}
         stepIndex={stepIndex}
         title="Welcome, Dr. Chen"
-        description="We know every practice works differently. We'll take a few minutes to learn how your organization handles messages before anything starts assisting your day."
+        description="Every person works differently. We'll spend a few minutes learning your inbox workflow."
         hideBack
         continueLabel="Begin Setup"
         onContinue={goNext}
@@ -60,33 +62,36 @@ export function WorkflowSetupWizard() {
         <ul className="space-y-3 rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
           <li className="flex gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            Setup follows your existing workflow — it doesn&apos;t invent a new one.
+            Smart overview is a new workspace assisting with categorizing your daily messages to save you time and bandwidth.
           </li>
           <li className="flex gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            You stay in control of clinical decisions at every step.
+            Your inbox remains as is, one click away.
           </li>
           <li className="flex gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            Start conservative; you can always adjust later.
+            Your preferences can be modified anytime.
           </li>
         </ul>
       </SetupShell>
     )
   }
 
-  if (stepId === "role") {
+  if (stepId === "about") {
     return (
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
-        title="Select your role"
-        description="Choose the role that best matches how you work day to day. This helps tailor routing and ownership to your team."
+        title="About you"
+        description="Tell us your role."
         onBack={goBack}
         onContinue={() => {
-          // Happy-path prototype always continues on Physician workflow defaults.
+          // Happy-path prototype continues on Physician defaults for non-Physician / Other.
           if (draft.role !== "physician" || useCustomRole) {
-            setDraft({ ...PHYSICIAN_DEFAULTS, role: "physician" })
+            setDraft({
+              ...PHYSICIAN_DEFAULTS,
+              role: "physician",
+            })
           }
           goNext()
         }}
@@ -100,10 +105,7 @@ export function WorkflowSetupWizard() {
                 type="button"
                 onClick={() => {
                   setUseCustomRole(false)
-                  setDraft((prev) => ({
-                    ...prev,
-                    role: role.id,
-                  }))
+                  setDraft((prev) => ({ ...prev, role: role.id }))
                 }}
                 className={cn(
                   "rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors",
@@ -116,204 +118,313 @@ export function WorkflowSetupWizard() {
               </button>
             )
           })}
+          <button
+            type="button"
+            onClick={() => setUseCustomRole(true)}
+            className={cn(
+              "rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors",
+              useCustomRole
+                ? "border-primary bg-primary/5 text-foreground"
+                : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+            )}
+          >
+            Other
+          </button>
         </div>
 
-        <div className="mt-5">
-          <label
-            htmlFor="custom-role"
-            className="block text-sm font-medium text-foreground"
-          >
-            Don&apos;t see your role?
-          </label>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Tell us what you do — setup can adapt across a wide range of care-team roles.
-          </p>
+        {useCustomRole && (
           <input
             id="custom-role"
             type="text"
             value={customRole}
-            placeholder="e.g. Care coordinator, Triage nurse, Practice manager"
-            onFocus={() => setUseCustomRole(true)}
-            onChange={(e) => {
-              setUseCustomRole(true)
-              setCustomRole(e.target.value)
-            }}
-            className={cn(
-              "mt-2 w-full rounded-lg border bg-card px-3 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring/50",
-              useCustomRole ? "border-primary" : "border-border",
-            )}
+            placeholder="Type your role…"
+            onChange={(e) => setCustomRole(e.target.value)}
+            className="mt-3 w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring/50"
           />
-        </div>
-      </SetupShell>
-    )
-  }
-
-  if (stepId === "ownership") {
-    return (
-      <SetupShell
-        stepId={stepId}
-        stepIndex={stepIndex}
-        title="Message ownership"
-        description="Choose who handles common message types. These preferences become the routing categories in Today's Overview."
-        onBack={goBack}
-        onContinue={goNext}
-      >
-        <div className="overflow-hidden rounded-lg border border-border">
-          {MESSAGE_TYPES.map((type, index) => (
-            <div
-              key={type.id}
-              className={cn(
-                "flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
-                index > 0 && "border-t border-border",
-              )}
-            >
-              <span className="text-sm font-medium text-foreground">{type.label}</span>
-              <OwnerSelect
-                value={draft.ownership[type.id]}
-                onChange={(owner) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    ownership: { ...prev.ownership, [type.id]: owner },
-                  }))
-                }
-              />
-            </div>
-          ))}
-        </div>
-      </SetupShell>
-    )
-  }
-
-  if (stepId === "appointments") {
-    return (
-      <SetupShell
-        stepId={stepId}
-        stepIndex={stepIndex}
-        title="Appointment policies"
-        description="Choose when AI should recommend scheduling instead of messaging. Each rule can run automatically or require approval."
-        onBack={goBack}
-        onContinue={goNext}
-      >
-        <div className="space-y-3">
-          {draft.appointmentPolicies.map((policy) => (
-            <div
-              key={policy.id}
-              className="rounded-lg border border-border bg-card px-4 py-3"
-            >
-              <label className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={policy.enabled}
-                  onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      appointmentPolicies: prev.appointmentPolicies.map((p) =>
-                        p.id === policy.id ? { ...p, enabled: e.target.checked } : p,
-                      ),
-                    }))
-                  }
-                  className="mt-1 size-4 rounded border-border"
-                />
-                <span className="flex-1">
-                  <span className="block text-sm font-medium text-foreground">
-                    {policy.label}
-                  </span>
-                  {policy.enabled && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {([
-                        ["human-in-loop", "Needs approval"],
-                        ["automatic", "Automatic"],
-                      ] as [ApprovalMode, string][]).map(([mode, label]) => (
-                        <button
-                          key={mode}
-                          type="button"
-                          onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              appointmentPolicies: prev.appointmentPolicies.map((p) =>
-                                p.id === policy.id ? { ...p, mode } : p,
-                              ),
-                            }))
-                          }
-                          className={cn(
-                            "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                            policy.mode === mode
-                              ? "border-primary bg-primary/5 text-foreground"
-                              : "border-border text-muted-foreground hover:text-foreground",
-                          )}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </span>
-              </label>
-            </div>
-          ))}
-        </div>
-      </SetupShell>
-    )
-  }
-
-  if (stepId === "response") {
-    const options: { id: ResponseSla; label: string }[] = [
-      { id: "24-hours", label: "24 hours" },
-      { id: "48-hours", label: "48 hours" },
-      { id: "3-business-days", label: "3 business days" },
-      { id: "custom", label: "Custom" },
-    ]
-    return (
-      <SetupShell
-        stepId={stepId}
-        stepIndex={stepIndex}
-        title="Response expectations"
-        description="Choose the timeframe your organization aims to answer patient messages. We'll show a simple countdown so nothing quietly ages in the queue."
-        onBack={goBack}
-        onContinue={goNext}
-      >
-        <div className="grid gap-2 sm:grid-cols-2">
-          {options.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() =>
-                setDraft((prev) => ({
-                  ...prev,
-                  responseSla: option.id,
-                  customSlaHours:
-                    option.id === "custom" ? (prev.customSlaHours ?? 36) : prev.customSlaHours,
-                }))
-              }
-              className={cn(
-                "rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors",
-                draft.responseSla === option.id
-                  ? "border-primary bg-primary/5 text-foreground"
-                  : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        {draft.responseSla === "custom" && (
-          <label className="mt-4 block text-sm text-muted-foreground">
-            Custom hours
-            <input
-              type="number"
-              min={1}
-              max={168}
-              value={draft.customSlaHours ?? 36}
-              onChange={(e) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  customSlaHours: Number(e.target.value) || 36,
-                }))
-              }
-              className="mt-1.5 block w-full rounded-md border border-border bg-card px-3 py-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            />
-          </label>
         )}
+      </SetupShell>
+    )
+  }
+
+  if (stepId === "situations") {
+    const groups = SITUATION_QUESTIONS.reduce<
+      { group: string; questions: typeof SITUATION_QUESTIONS }[]
+    >((acc, question) => {
+      const existing = acc.find((item) => item.group === question.group)
+      if (existing) existing.questions.push(question)
+      else acc.push({ group: question.group, questions: [question] })
+      return acc
+    }, [])
+
+    return (
+      <SetupShell
+        stepId={stepId}
+        stepIndex={stepIndex}
+        title="How do you handle common situations?"
+        description="Learning your habits helps us personalize your experience."
+        onBack={goBack}
+        onContinue={() => {
+          // Carry situation answers into overlapping outcome questions as a starting point.
+          setDraft((prev) => ({
+            ...prev,
+            outcomes: {
+              "routine-refill": prev.situations["routine-refill"],
+              "new-symptoms": prev.situations["new-symptoms"],
+              "med-change": prev.situations["med-change"],
+            },
+          }))
+          goNext()
+        }}
+      >
+        <div className="space-y-5">
+          {groups.map(({ group, questions }) => (
+            <div
+              key={group}
+              className="rounded-lg border border-border bg-card px-4 py-4"
+            >
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {group}
+              </p>
+              <div className="mt-4 flex flex-col gap-8">
+                {questions.map((question) => {
+                  const choice =
+                    draft.situations[question.id] ??
+                    PHYSICIAN_DEFAULTS.situations[question.id]
+                  return (
+                    <ChoiceBlock
+                      key={question.id}
+                      prompt={question.prompt}
+                      options={question.options}
+                      value={choice.action}
+                      customNote={choice.customNote}
+                      bare
+                      onSelect={(action) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          situations: {
+                            ...prev.situations,
+                            [question.id]: {
+                              action,
+                              customNote:
+                                action === "something-else"
+                                  ? prev.situations[question.id]?.customNote
+                                  : undefined,
+                            },
+                          },
+                        }))
+                      }
+                      onCustomNote={(note) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          situations: {
+                            ...prev.situations,
+                            [question.id]: {
+                              ...(prev.situations[question.id] ??
+                                PHYSICIAN_DEFAULTS.situations[question.id]),
+                              customNote: note,
+                            },
+                          },
+                        }))
+                      }
+                    />
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </SetupShell>
+    )
+  }
+
+  if (stepId === "priorities") {
+    const order = draft.priorityOrder
+
+    function moveItem(from: number, to: number) {
+      if (to < 0 || to >= order.length || from === to) return
+      const next = [...order]
+      const [item] = next.splice(from, 1)
+      next.splice(to, 0, item)
+      setDraft((prev) => ({ ...prev, priorityOrder: next }))
+    }
+
+    return (
+      <SetupShell
+        stepId={stepId}
+        stepIndex={stepIndex}
+        title="What should Smart overview help you focus on first?"
+        description="We'll organize your day around these priorities. You can change them anytime."
+        onBack={goBack}
+        onContinue={goNext}
+      >
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          {order.map((id, index) => {
+            const label =
+              PRIORITY_ITEMS.find((item) => item.id === id)?.label ?? id
+            return (
+              <div
+                key={id}
+                draggable
+                onDragStart={() => setDragIndex(index)}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  if (dragIndex === null) return
+                  moveItem(dragIndex, index)
+                  setDragIndex(null)
+                }}
+                onDragEnd={() => setDragIndex(null)}
+                className={cn(
+                  "flex items-center gap-3 border-b border-border px-3 py-3 last:border-b-0",
+                  dragIndex === index && "bg-muted/50",
+                )}
+              >
+                <span
+                  className="cursor-grab text-muted-foreground active:cursor-grabbing"
+                  aria-hidden="true"
+                >
+                  <GripVertical className="size-4" />
+                </span>
+                <span className="flex-1 text-sm font-medium text-foreground">
+                  {label}
+                </span>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    aria-label={`Move ${label} up`}
+                    disabled={index === 0}
+                    onClick={() => moveItem(index, index - 1)}
+                    className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+                  >
+                    Up
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Move ${label} down`}
+                    disabled={index === order.length - 1}
+                    onClick={() => moveItem(index, index + 1)}
+                    className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+                  >
+                    Down
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Drag to reorder</p>
+
+        <div className="mt-8">
+          <p className="text-sm font-medium text-foreground">Always marked urgent</p>
+          <div className="mt-3 rounded-lg border border-border bg-card p-3">
+            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              {ATTENTION_SIGNALS.map((signal) => (
+                <label
+                  key={signal.id}
+                  className="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground hover:bg-muted/40"
+                >
+                  <input
+                    type="checkbox"
+                    checked={draft.alwaysAttention[signal.id]}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        alwaysAttention: {
+                          ...prev.alwaysAttention,
+                          [signal.id]: e.target.checked,
+                        },
+                      }))
+                    }
+                    className="size-4 rounded border-border"
+                  />
+                  {signal.label}
+                </label>
+              ))}
+              {draft.customUrgentLabels.map((label) => (
+                <label
+                  key={label}
+                  className="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground hover:bg-muted/40"
+                >
+                  <input
+                    type="checkbox"
+                    checked
+                    onChange={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        customUrgentLabels: prev.customUrgentLabels.filter(
+                          (item) => item !== label,
+                        ),
+                      }))
+                    }
+                    className="size-4 rounded border-border"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+
+            {addingUrgent ? (
+              <div className="mt-2 flex gap-2 px-2">
+                <input
+                  type="text"
+                  value={newUrgentLabel}
+                  onChange={(e) => setNewUrgentLabel(e.target.value)}
+                  placeholder="Add an urgent signal…"
+                  className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      const trimmed = newUrgentLabel.trim()
+                      if (!trimmed) return
+                      setDraft((prev) => ({
+                        ...prev,
+                        customUrgentLabels: prev.customUrgentLabels.includes(trimmed)
+                          ? prev.customUrgentLabels
+                          : [...prev.customUrgentLabels, trimmed],
+                      }))
+                      setNewUrgentLabel("")
+                      setAddingUrgent(false)
+                    }
+                    if (e.key === "Escape") {
+                      setNewUrgentLabel("")
+                      setAddingUrgent(false)
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = newUrgentLabel.trim()
+                    if (trimmed) {
+                      setDraft((prev) => ({
+                        ...prev,
+                        customUrgentLabels: prev.customUrgentLabels.includes(trimmed)
+                          ? prev.customUrgentLabels
+                          : [...prev.customUrgentLabels, trimmed],
+                      }))
+                    }
+                    setNewUrgentLabel("")
+                    setAddingUrgent(false)
+                  }}
+                  className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+                >
+                  Add
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAddingUrgent(true)}
+                className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                add more
+              </button>
+            )}
+          </div>
+        </div>
       </SetupShell>
     )
   }
@@ -322,26 +433,26 @@ export function WorkflowSetupWizard() {
     const options: { id: AutomationMode; label: string; detail: string }[] = [
       {
         id: "recommend-only",
-        label: "Recommend Only",
-        detail: "Suggestions only — nothing moves without your say-so.",
+        label: "Recommend only",
+        detail: "I review everything before action is taken.",
       },
       {
         id: "route-high-confidence-admin",
-        label: "Route High Confidence Administrative Messages",
-        detail: "Clear admin requests (like rescheduling) can go to staff. Clinical stays with you.",
+        label: "Assist with routine administrative work",
+        detail:
+          "High-confidence scheduling and administrative requests can be routed automatically.",
       },
       {
         id: "org-approved-auto-routing",
-        label: "Organization Approved Auto Routing",
-        detail: "Use the routing rules your organization has already signed off on.",
+        label: "Follow my organization's approved workflows",
+        detail: "Use approved routing rules for routine administrative work.",
       },
     ]
     return (
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
-        title="Automation preferences"
-        description="You're in charge of how much help you want. Whatever you choose, the AI will stay inside these guardrails — and it will never make a clinical decision for you."
+        title="Where should the assistant help?"
         onBack={goBack}
         onContinue={goNext}
       >
@@ -370,24 +481,28 @@ export function WorkflowSetupWizard() {
           ))}
         </div>
         <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
-          You can change these settings later, or fine-tune them further to match how your practice actually works.
+          You can change these settings later, or fine-tune them further to match how your
+          practice actually works.
         </p>
       </SetupShell>
     )
   }
 
-  // safety
   return (
     <SetupShell
       stepId={stepId}
       stepIndex={stepIndex}
       title="A few promises we keep"
-      description="Before we start, we want you to know exactly where the line is. These aren't features — they're commitments."
+      description="Before we start, we want you to know exactly where the line is. These aren't features — they're commitments about how the assistant operates inside the workflow you just taught it."
       onBack={goBack}
-      continueLabel="Continue to Today's Overview"
+      continueLabel="Continue to Smart overview"
       continueDisabled={!draft.safetyAcknowledged}
       onContinue={() => {
-        completeSetup({ ...draft, role: "physician" as ClinicianRole, safetyAcknowledged: true })
+        completeSetup({
+          ...draft,
+          role: "physician" as ClinicianRole,
+          safetyAcknowledged: true,
+        })
         router.push("/")
       }}
     >
@@ -416,25 +531,56 @@ export function WorkflowSetupWizard() {
   )
 }
 
-function OwnerSelect({
+function ChoiceBlock({
+  prompt,
+  options,
   value,
-  onChange,
+  customNote,
+  onSelect,
+  onCustomNote,
+  bare = false,
 }: {
-  value: OwnerRole
-  onChange: (owner: OwnerRole) => void
+  prompt: string
+  options: { id: SituationAction; label: string }[]
+  value: SituationAction
+  customNote?: string
+  onSelect: (action: SituationAction) => void
+  onCustomNote: (note: string) => void
+  bare?: boolean
 }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value as OwnerRole)}
-      className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-      aria-label="Assign ownership"
+    <div
+      className={
+        bare ? undefined : "rounded-lg border border-border bg-card px-4 py-4"
+      }
     >
-      {OWNER_OPTIONS.map((owner) => (
-        <option key={owner} value={owner}>
-          {owner}
-        </option>
-      ))}
-    </select>
+      <p className="text-sm font-medium text-foreground">{prompt}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => onSelect(option.id)}
+            className={cn(
+              "rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+              value === option.id
+                ? "border-primary bg-primary/5 text-foreground"
+                : "border-border text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {value === "something-else" && (
+        <input
+          type="text"
+          value={customNote ?? ""}
+          onChange={(e) => onCustomNote(e.target.value)}
+          placeholder="Describe how you usually handle this…"
+          className="mt-3 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        />
+      )}
+    </div>
   )
 }

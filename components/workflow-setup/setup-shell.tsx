@@ -8,7 +8,7 @@ type SetupShellProps = {
   stepId: SetupStepId
   stepIndex: number
   title: string
-  description: string
+  description?: string
   children: React.ReactNode
   onBack?: () => void
   onContinue: () => void
@@ -54,7 +54,9 @@ export function SetupShell({
 
       <div className="flex-1">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+        {description ? (
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+        ) : null}
         <div className="mt-8">{children}</div>
       </div>
 

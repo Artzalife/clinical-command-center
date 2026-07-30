@@ -9,7 +9,6 @@ type CommandHeaderProps = {
   lastResolvedAt: Date | null
   physicianName: string
   showProgress?: boolean
-  slaLabel?: string
   activeNav?: "overview" | "inbox" | "archive"
 }
 
@@ -23,7 +22,6 @@ export function CommandHeader({
   lastResolvedAt,
   physicianName,
   showProgress = true,
-  slaLabel,
   activeNav = "overview",
 }: CommandHeaderProps) {
   const complete = showProgress && total > 0 && resolved >= total
@@ -39,12 +37,11 @@ export function CommandHeader({
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-foreground">
               <Link href="/" className="transition-colors hover:text-primary">
-                Today&apos;s Overview
+                Smartbox AI
               </Link>
             </h1>
             <p className="text-sm text-muted-foreground">
-              {physicianName} · Internal Medicine
-              {slaLabel ? ` · ${slaLabel}` : ""}
+              {physicianName}
             </p>
           </div>
         </div>
@@ -52,7 +49,7 @@ export function CommandHeader({
         <div className="flex flex-wrap items-center gap-2">
           <nav className="flex items-center gap-1" aria-label="Primary">
             <NavLink href="/" active={activeNav === "overview"}>
-              Overview
+              Smart overview
             </NavLink>
             <NavLink href="/inbox" active={activeNav === "inbox"}>
               Inbox

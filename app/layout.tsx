@@ -8,9 +8,9 @@ const geistSans = Geist({ subsets: ['latin'], variable: '--font-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono' })
 
 export const metadata: Metadata = {
-  title: "Today's Overview",
+  title: "Smartbox AI",
   description:
-    'Clinical AI workflow setup and physician triage — learn organization preferences, then review, categorize, and recommend actions for incoming patient messages.',
+    'Smartbox AI workflow setup and Smart overview — learn how you work, then organize portal messages in a personalized workspace.',
   generator: 'v0.app',
   icons: {
     icon: [

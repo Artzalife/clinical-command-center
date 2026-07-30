@@ -7,8 +7,6 @@ import {
   Users,
 } from "lucide-react"
 import {
-  BUCKETS,
-  CATEGORIES,
   INITIAL_MESSAGES,
   type BucketConfig,
   type CategoryConfig,
@@ -22,6 +20,7 @@ export type ClinicianRole =
   | "physician-assistant"
   | "rn"
   | "ma"
+  | "therapist"
   | "front-desk"
   | "scheduler"
   | "administrator"
@@ -30,70 +29,148 @@ export const CLINICIAN_ROLES: { id: ClinicianRole; label: string }[] = [
   { id: "physician", label: "Physician" },
   { id: "nurse-practitioner", label: "Nurse Practitioner" },
   { id: "physician-assistant", label: "Physician Assistant" },
-  { id: "rn", label: "RN" },
-  { id: "ma", label: "MA" },
+  { id: "rn", label: "Registered Nurse" },
+  { id: "ma", label: "Medical Assistant" },
+  { id: "therapist", label: "Therapist" },
   { id: "front-desk", label: "Front Desk" },
   { id: "scheduler", label: "Scheduler" },
   { id: "administrator", label: "Administrator" },
 ]
 
-export type MessageTypeId =
-  | "medication-refills"
-  | "lab-results"
-  | "scheduling"
-  | "billing"
-  | "prior-authorizations"
-  | "referral-requests"
+/** How the clinician typically handles a situation today. */
+export type SituationAction =
+  | "review-myself"
+  | "quick-approval"
+  | "delegate-care-team"
+  | "auto-send-policy"
+  | "recommend-appointment"
+  | "route-triage"
+  | "route-clinician"
+  | "something-else"
+
+export type SituationId =
+  | "routine-refill"
+  | "med-change"
   | "new-symptoms"
+  | "test-request"
+  | "abnormal-labs"
 
-export type OwnerRole =
-  | "Physician"
-  | "MA"
-  | "RN"
-  | "Scheduler"
-  | "Billing"
-  | "Front Desk"
-
-export const MESSAGE_TYPES: { id: MessageTypeId; label: string }[] = [
-  { id: "medication-refills", label: "Medication Refills" },
-  { id: "lab-results", label: "Lab Results" },
-  { id: "scheduling", label: "Scheduling" },
-  { id: "billing", label: "Billing" },
-  { id: "prior-authorizations", label: "Prior Authorizations" },
-  { id: "referral-requests", label: "Referral Requests" },
-  { id: "new-symptoms", label: "New Symptoms" },
-]
-
-export const OWNER_OPTIONS: OwnerRole[] = [
-  "Physician",
-  "MA",
-  "RN",
-  "Scheduler",
-  "Billing",
-  "Front Desk",
-]
-
-export type AppointmentPolicyId =
-  | "new-symptoms"
-  | "medication-changes"
-  | "multiple-concerns"
-  | "response-gt-5-min"
-  | "custom"
-
-export type ApprovalMode = "automatic" | "human-in-loop"
-
-export type AppointmentPolicy = {
-  id: AppointmentPolicyId
-  label: string
-  enabled: boolean
-  mode: ApprovalMode
+export type SituationChoice = {
+  action: SituationAction
+  customNote?: string
 }
 
-export type ResponseSla =
-  | "24-hours"
-  | "48-hours"
-  | "3-business-days"
-  | "custom"
+export type SituationOption = {
+  id: SituationAction
+  label: string
+}
+
+export const SITUATION_QUESTIONS: {
+  id: SituationId
+  group: string
+  prompt: string
+  options: SituationOption[]
+}[] = [
+  {
+    id: "routine-refill",
+    group: "Medication requests",
+    prompt: "Routine refill requests",
+    options: [
+      { id: "review-myself", label: "Review myself" },
+      { id: "quick-approval", label: "Quick approval" },
+      { id: "delegate-care-team", label: "Delegate to care team" },
+      { id: "auto-send-policy", label: "Auto-send per policy" },
+      { id: "something-else", label: "Other" },
+    ],
+  },
+  {
+    id: "med-change",
+    group: "Medication requests",
+    prompt: "New meds or dose changes",
+    options: [
+      { id: "review-myself", label: "Review myself" },
+      { id: "recommend-appointment", label: "Recommend appointment" },
+      { id: "route-clinician", label: "Route to clinician" },
+      { id: "something-else", label: "Other" },
+    ],
+  },
+  {
+    id: "test-request",
+    group: "Labs & testing",
+    prompt: "Labs or imaging requests (CT, MRI)",
+    options: [
+      { id: "review-myself", label: "Review myself" },
+      { id: "recommend-appointment", label: "Recommend appointment" },
+      { id: "delegate-care-team", label: "Delegate to care team" },
+      { id: "route-triage", label: "Route to triage" },
+      { id: "something-else", label: "Other" },
+    ],
+  },
+  {
+    id: "abnormal-labs",
+    group: "Labs & testing",
+    prompt: "Abnormal results",
+    options: [
+      { id: "review-myself", label: "Review myself" },
+      { id: "recommend-appointment", label: "Recommend appointment" },
+      { id: "route-triage", label: "Route to triage" },
+      { id: "something-else", label: "Other" },
+    ],
+  },
+  {
+    id: "new-symptoms",
+    group: "Scheduling & symptoms",
+    prompt: "New symptoms",
+    options: [
+      { id: "review-myself", label: "Review myself" },
+      { id: "recommend-appointment", label: "Recommend appointment" },
+      { id: "route-triage", label: "Route to triage" },
+      { id: "something-else", label: "Other" },
+    ],
+  },
+]
+
+export type OutcomeId = "routine-refill" | "new-symptoms" | "med-change"
+
+export type PriorityItemId =
+  | "urgent-clinical"
+  | "quick-wins"
+  | "approaching-sla"
+  | "longest-waiting"
+  | "appointment-recommendations"
+  | "lab-review"
+  | "medication-requests"
+
+export const PRIORITY_ITEMS: { id: PriorityItemId; label: string }[] = [
+  { id: "urgent-clinical", label: "Urgent clinical concerns" },
+  { id: "quick-wins", label: "Routine work that can be completed quickly" },
+  { id: "approaching-sla", label: "Messages nearing response goal" },
+  { id: "longest-waiting", label: "Patients waiting the longest" },
+  { id: "appointment-recommendations", label: "Appointment recommendations" },
+  { id: "lab-review", label: "Lab review" },
+  { id: "medication-requests", label: "Medication requests" },
+]
+
+export const DEFAULT_PRIORITY_ORDER: PriorityItemId[] = PRIORITY_ITEMS.map(
+  (item) => item.id,
+)
+
+export type ResponseSla = "24-hours" | "48-hours" | "org-default"
+
+export type AttentionSignalId =
+  | "chest-pain"
+  | "bleeding"
+  | "neurologic"
+  | "pregnancy"
+  | "mental-health"
+
+export const ATTENTION_SIGNALS: { id: AttentionSignalId; label: string }[] = [
+  { id: "chest-pain", label: "Chest pain" },
+  { id: "bleeding", label: "Bleeding" },
+  { id: "neurologic", label: "Neurologic symptoms" },
+  { id: "pregnancy", label: "Pregnancy concerns" },
+  { id: "mental-health", label: "Mental health crisis" },
+]
 
 export type AutomationMode =
   | "recommend-only"
@@ -102,20 +179,21 @@ export type AutomationMode =
 
 export type WorkflowPrefs = {
   role: ClinicianRole
-  ownership: Record<MessageTypeId, OwnerRole>
-  appointmentPolicies: AppointmentPolicy[]
+  situations: Record<SituationId, SituationChoice>
+  outcomes: Record<OutcomeId, SituationChoice>
+  priorityOrder: PriorityItemId[]
   responseSla: ResponseSla
-  customSlaHours?: number
+  alwaysAttention: Record<AttentionSignalId, boolean>
+  customUrgentLabels: string[]
   automationMode: AutomationMode
   safetyAcknowledged: boolean
 }
 
 export const SETUP_STEPS = [
   "welcome",
-  "role",
-  "ownership",
-  "appointments",
-  "response",
+  "about",
+  "situations",
+  "priorities",
   "automation",
   "safety",
 ] as const
@@ -124,58 +202,37 @@ export type SetupStepId = (typeof SETUP_STEPS)[number]
 
 export const SETUP_STEP_LABELS: Record<SetupStepId, string> = {
   welcome: "Welcome",
-  role: "Role",
-  ownership: "Message ownership",
-  appointments: "Appointment policies",
-  response: "Response expectations",
-  automation: "Automation",
+  about: "About you",
+  situations: "Common situations",
+  priorities: "Priorities",
+  automation: "Assistant help",
   safety: "Safety",
 }
 
 export const PHYSICIAN_DEFAULTS: WorkflowPrefs = {
   role: "physician",
-  ownership: {
-    "medication-refills": "Physician",
-    "lab-results": "Physician",
-    scheduling: "Scheduler",
-    billing: "Billing",
-    "prior-authorizations": "MA",
-    "referral-requests": "MA",
-    "new-symptoms": "Physician",
+  situations: {
+    "routine-refill": { action: "quick-approval" },
+    "med-change": { action: "recommend-appointment" },
+    "new-symptoms": { action: "recommend-appointment" },
+    "test-request": { action: "review-myself" },
+    "abnormal-labs": { action: "review-myself" },
   },
-  appointmentPolicies: [
-    {
-      id: "new-symptoms",
-      label: "New symptoms",
-      enabled: true,
-      mode: "human-in-loop",
-    },
-    {
-      id: "medication-changes",
-      label: "Medication changes",
-      enabled: true,
-      mode: "human-in-loop",
-    },
-    {
-      id: "multiple-concerns",
-      label: "Multiple concerns",
-      enabled: true,
-      mode: "human-in-loop",
-    },
-    {
-      id: "response-gt-5-min",
-      label: "Estimated response > 5 minutes",
-      enabled: true,
-      mode: "human-in-loop",
-    },
-    {
-      id: "custom",
-      label: "Custom rule",
-      enabled: false,
-      mode: "human-in-loop",
-    },
-  ],
+  outcomes: {
+    "routine-refill": { action: "quick-approval" },
+    "new-symptoms": { action: "recommend-appointment" },
+    "med-change": { action: "recommend-appointment" },
+  },
+  priorityOrder: DEFAULT_PRIORITY_ORDER,
   responseSla: "24-hours",
+  alwaysAttention: {
+    "chest-pain": true,
+    bleeding: true,
+    neurologic: true,
+    pregnancy: true,
+    "mental-health": true,
+  },
+  customUrgentLabels: [],
   automationMode: "recommend-only",
   safetyAcknowledged: false,
 }
@@ -194,14 +251,7 @@ export type OverviewTaxonomy = {
   guardrails: string[]
   slaLabel: string
   automationLabel: string
-}
-
-function isPhysicianOwned(owner: OwnerRole): boolean {
-  return owner === "Physician"
-}
-
-function staffOwnerLabel(owner: OwnerRole): string {
-  return owner
+  priorityLabel: string
 }
 
 export function formatSlaLabel(prefs: WorkflowPrefs): string {
@@ -210,34 +260,62 @@ export function formatSlaLabel(prefs: WorkflowPrefs): string {
       return "Respond within 24 hours"
     case "48-hours":
       return "Respond within 48 hours"
-    case "3-business-days":
-      return "Respond within 3 business days"
-    case "custom":
-      return `Respond within ${prefs.customSlaHours ?? 24} hours`
+    case "org-default":
+      return "Organization response target"
   }
 }
 
 export function formatAutomationLabel(mode: AutomationMode): string {
   switch (mode) {
     case "recommend-only":
-      return "Recommend only — clinician approves every action"
+      return "Recommend only — you review everything before action"
     case "route-high-confidence-admin":
-      return "High-confidence administrative messages may auto-route"
+      return "Assist with routine administrative work"
     case "org-approved-auto-routing":
-      return "Organization-approved auto-routing enabled"
+      return "Follow organization-approved workflows"
   }
+}
+
+export function formatPriorityLabel(prefs: WorkflowPrefs): string {
+  const top = prefs.priorityOrder[0] ?? "urgent-clinical"
+  return PRIORITY_ITEMS.find((o) => o.id === top)?.label ?? "Urgent clinical concerns"
+}
+
+export function primaryPriority(prefs: WorkflowPrefs): PriorityItemId {
+  return prefs.priorityOrder[0] ?? "urgent-clinical"
+}
+
+function actionLabel(action: SituationAction): string {
+  switch (action) {
+    case "review-myself":
+      return "You review"
+    case "quick-approval":
+      return "Quick approval"
+    case "delegate-care-team":
+      return "Care team"
+    case "auto-send-policy":
+      return "Policy auto-send"
+    case "recommend-appointment":
+      return "Suggest appointment"
+    case "route-triage":
+      return "Triage"
+    case "route-clinician":
+      return "Clinician route"
+    case "something-else":
+      return "Custom"
+  }
+}
+
+function effectiveOutcome(
+  prefs: WorkflowPrefs,
+  id: OutcomeId,
+): SituationAction {
+  return prefs.outcomes[id]?.action ?? prefs.situations[id]?.action ?? "review-myself"
 }
 
 function slaCountdown(receivedAt: string, prefs: WorkflowPrefs): string {
   const hours =
-    prefs.responseSla === "24-hours"
-      ? 24
-      : prefs.responseSla === "48-hours"
-        ? 48
-        : prefs.responseSla === "3-business-days"
-          ? 72
-          : (prefs.customSlaHours ?? 24)
-
+    prefs.responseSla === "48-hours" ? 48 : prefs.responseSla === "org-default" ? 36 : 24
   const minMatch = receivedAt.match(/(\d+)\s*min/)
   const hrMatch = receivedAt.match(/(\d+)\s*hr/)
   const elapsedHours = minMatch
@@ -246,143 +324,152 @@ function slaCountdown(receivedAt: string, prefs: WorkflowPrefs): string {
       ? Number(hrMatch[1])
       : 1
   const remaining = Math.max(0, hours - elapsedHours)
-  if (remaining < 1) return "SLA due soon"
-  if (remaining < 24) return `${Math.ceil(remaining)}h left on SLA`
-  return `${Math.ceil(remaining / 24)}d left on SLA`
+  if (remaining < 1) return "Response target soon"
+  if (remaining < 24) return `${Math.ceil(remaining)}h to response target`
+  return `${Math.ceil(remaining / 24)}d to response target`
+}
+
+function attentionLabels(prefs: WorkflowPrefs): string[] {
+  return prefs.priorityOrder
+    .slice(0, 3)
+    .map((id) => PRIORITY_ITEMS.find((item) => item.id === id)?.label)
+    .filter((label): label is string => Boolean(label))
 }
 
 export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
-  const refillOwner = prefs.ownership["medication-refills"]
-  const symptomsOwner = prefs.ownership["new-symptoms"]
-  const schedulingOwner = prefs.ownership.scheduling
-  const billingOwner = prefs.ownership.billing
-  const priorAuthOwner = prefs.ownership["prior-authorizations"]
+  const refillOutcome = effectiveOutcome(prefs, "routine-refill")
+  const medChangeOutcome = effectiveOutcome(prefs, "med-change")
+  const symptomsOutcome = effectiveOutcome(prefs, "new-symptoms")
+  const topPriority = primaryPriority(prefs)
+  const attention = attentionLabels(prefs)
 
-  const visitPolicy = prefs.appointmentPolicies.find((p) => p.id === "new-symptoms")
-  const medChangePolicy = prefs.appointmentPolicies.find(
-    (p) => p.id === "medication-changes",
-  )
+  const refillLabel =
+    refillOutcome === "quick-approval" || refillOutcome === "review-myself"
+      ? "Routine Refills"
+      : refillOutcome === "delegate-care-team" || refillOutcome === "auto-send-policy"
+        ? "Refills → Care Team"
+        : "Refill Requests"
 
-  const categories: CategoryConfig[] = CATEGORIES.map((category) => {
-    switch (category.id) {
-      case "needs-attention":
-        return {
-          ...category,
-          description: "Clinical risk requires physician action now",
-        }
-      case "needs-review":
-        return {
-          ...category,
-          description: `In-thread review · owned by ${symptomsOwner}`,
-        }
-      case "refill-requests":
-        return {
-          ...category,
-          label: isPhysicianOwned(refillOwner)
-            ? "Refill Requests"
-            : `Refills → ${refillOwner}`,
-          description: isPhysicianOwned(refillOwner)
-            ? "Protocol checked · clinician approves"
-            : `Owned by ${refillOwner} per your workflow`,
-        }
-      case "route-to-visit": {
-        const mode = visitPolicy?.mode === "automatic" ? "auto" : "approval"
-        return {
-          ...category,
-          description: visitPolicy?.enabled
-            ? `Scheduling recommended (${mode}) when visit policies apply`
-            : "Visit recommended when assessment is needed",
-        }
-      }
-      case "needs-clarification":
-        return {
-          ...category,
-          description: "Uncertain — remains uncategorized until clarified",
-        }
-      case "routed": {
-        const owners = [
-          schedulingOwner,
-          billingOwner,
-          priorAuthOwner,
-          prefs.ownership["referral-requests"],
-        ]
-          .filter((o) => !isPhysicianOwned(o))
-          .filter((o, i, arr) => arr.indexOf(o) === i)
-        return {
-          ...category,
-          label:
-            prefs.automationMode === "recommend-only"
-              ? "Recommended care-team routes"
-              : "Routed to Care Team",
-          description:
-            owners.length > 0
-              ? `Per ownership: ${owners.join(", ")}`
-              : "Administrative handoffs",
-        }
-      }
-      default:
-        return category
-    }
-  })
+  const visitLabel =
+    medChangeOutcome === "recommend-appointment" ||
+    symptomsOutcome === "recommend-appointment"
+      ? "Suggested Appointments"
+      : "Route to Visit"
 
-  const buckets: BucketConfig[] = BUCKETS.map((bucket) => {
-    switch (bucket.id) {
-      case "clinical-attention":
-        return {
-          ...bucket,
-          description: `Physician clinical queue · SLA: ${formatSlaLabel(prefs).replace("Respond within ", "")}`,
-        }
-      case "refill-requests":
-        return {
-          ...bucket,
-          label: isPhysicianOwned(refillOwner)
-            ? "Refill requests"
-            : `Refills (${refillOwner})`,
-          description: isPhysicianOwned(refillOwner)
-            ? "AI checked, clinician approves"
-            : `Routed ownership → ${refillOwner}`,
-        }
-      case "needs-clarification":
-        return {
-          ...bucket,
-          description: "Guardrail: uncertain messages stay here",
-        }
-      case "auto-routed": {
-        const visitMode =
-          visitPolicy?.enabled && visitPolicy.mode === "automatic"
-            ? "auto visit recs"
-            : "visit recs need approval"
-        const medMode =
-          medChangePolicy?.enabled && medChangePolicy.mode === "automatic"
-            ? "auto med-change recs"
-            : "med-change recs need approval"
-        return {
-          ...bucket,
-          label:
-            prefs.automationMode === "recommend-only"
-              ? "Routing recommendations"
-              : "Auto-routed & visit recommendations",
-          description: `${visitMode} · ${medMode}`,
-        }
-      }
-      default:
-        return bucket
-    }
-  })
+  const reviewLabel =
+    topPriority === "quick-wins"
+      ? "Quick Completions"
+      : topPriority === "longest-waiting"
+        ? "Longest Waiting"
+        : topPriority === "lab-review"
+          ? "Lab Review"
+          : topPriority === "medication-requests"
+            ? "Medication Requests"
+            : "Your Review"
 
-  const guardrails: string[] = [
-    ...SAFETY_COMMITMENTS,
-    formatAutomationLabel(prefs.automationMode),
-    `Clinical decisions are never automated.`,
+  const categories: CategoryConfig[] = [
+    {
+      id: "needs-attention",
+      label: "Needs Your Attention",
+      description:
+        attention.length > 0
+          ? `Focus order: ${attention.join(" · ")}`
+          : "Clinical risk requires action now",
+      tone: "attention",
+      icon: AlertTriangle,
+    },
+    {
+      id: "needs-review",
+      label: reviewLabel,
+      description: `From your workflow · prioritize ${formatPriorityLabel(prefs).toLowerCase()}`,
+      tone: "review",
+      icon: ClipboardList,
+    },
+    {
+      id: "refill-requests",
+      label: refillLabel,
+      description: `How you work today: ${actionLabel(refillOutcome).toLowerCase()}`,
+      tone: "refill",
+      icon: Pill,
+    },
+    {
+      id: "route-to-visit",
+      label: visitLabel,
+      description:
+        medChangeOutcome === "recommend-appointment" ||
+        symptomsOutcome === "recommend-appointment"
+          ? "Situations you usually handle with a visit"
+          : "Needs assessment before messaging alone",
+      tone: "visit",
+      icon: CalendarPlus,
+    },
+    {
+      id: "needs-clarification",
+      label: "Needs Clarification",
+      description: "Uncertain situations are never automatically categorized",
+      tone: "clarification",
+      icon: MessageCircleQuestion,
+    },
+    {
+      id: "routed",
+      label:
+        prefs.automationMode === "recommend-only"
+          ? "Routed for Your Team"
+          : "Handled by Care Team",
+      description: "Work taken off your plate — still visible here",
+      tone: "routed",
+      icon: Users,
+    },
   ]
 
-  if (medChangePolicy?.enabled) {
-    guardrails.push(
-      medChangePolicy.mode === "human-in-loop"
-        ? "Medication changes require human approval before scheduling."
-        : "Medication changes may trigger automatic visit recommendations.",
-    )
-  }
+  const buckets: BucketConfig[] = [
+    {
+      id: "clinical-attention",
+      label:
+        topPriority === "urgent-clinical"
+          ? "Start here — clinical attention"
+          : `Start here — ${formatPriorityLabel(prefs).toLowerCase()}`,
+      description: formatSlaLabel(prefs),
+      tone: "attention",
+      icon: AlertTriangle,
+      stageIds: ["needs-attention", "needs-review"],
+    },
+    {
+      id: "refill-requests",
+      label: refillLabel,
+      description: actionLabel(refillOutcome),
+      tone: "refill",
+      icon: Pill,
+      stageIds: ["refill-requests"],
+    },
+    {
+      id: "needs-clarification",
+      label: "Needs clarification",
+      description: "Never auto-categorized when uncertain",
+      tone: "clarification",
+      icon: MessageCircleQuestion,
+      stageIds: ["needs-clarification"],
+    },
+    {
+      id: "auto-routed",
+      label:
+        medChangeOutcome === "recommend-appointment" ||
+        symptomsOutcome === "recommend-appointment"
+          ? "Suggested appointments & team routes"
+          : "Routing recommendations",
+      description: "Outcomes from the workflow you taught",
+      tone: "routed",
+      icon: Users,
+      stageIds: ["route-to-visit", "routed"],
+    },
+  ]
+
+  const guardrails = [
+    ...SAFETY_COMMITMENTS,
+    formatAutomationLabel(prefs.automationMode),
+    "Clinical decisions are never automated.",
+    "Uncertain situations stay uncategorized until you decide.",
+  ]
 
   return {
     categories,
@@ -390,28 +477,30 @@ export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
     guardrails,
     slaLabel: formatSlaLabel(prefs),
     automationLabel: formatAutomationLabel(prefs.automationMode),
+    priorityLabel: formatPriorityLabel(prefs),
   }
 }
 
-function getCategoryFromTaxonomy(
-  taxonomy: OverviewTaxonomy,
-  id: CategoryId,
-): CategoryConfig {
-  return taxonomy.categories.find((c) => c.id === id) ?? taxonomy.categories[0]
-}
-
-/** Message-type tags for demo remapping (not shown in setup UI). */
-const MESSAGE_TYPE_BY_ID: Record<string, MessageTypeId | "clinical-urgent" | "clarification"> = {
+const MESSAGE_TYPE_BY_ID: Record<
+  string,
+  | "clinical-urgent"
+  | "routine-refill"
+  | "med-change"
+  | "new-symptoms"
+  | "review"
+  | "clarification"
+  | "admin-route"
+> = {
   "attention-hemoptysis": "clinical-urgent",
   "attention-pediatric-fever": "clinical-urgent",
-  "review-buried-request": "medication-refills",
-  "review-medication-question": "lab-results",
-  "refill-lisinopril": "medication-refills",
+  "review-buried-request": "review",
+  "review-medication-question": "review",
+  "refill-lisinopril": "routine-refill",
   "visit-uti": "new-symptoms",
-  "visit-dose-change": "medication-refills",
+  "visit-dose-change": "med-change",
   "clarification-call-me": "clarification",
-  "routed-fmla": "prior-authorizations",
-  "routed-reschedule": "scheduling",
+  "routed-fmla": "admin-route",
+  "routed-reschedule": "admin-route",
 }
 
 export function applyPrefsToMessages(
@@ -419,13 +508,14 @@ export function applyPrefsToMessages(
   taxonomy: OverviewTaxonomy,
   source: TriageMessage[] = INITIAL_MESSAGES,
 ): TriageMessage[] {
+  const refillOutcome = effectiveOutcome(prefs, "routine-refill")
+  const medChangeOutcome = effectiveOutcome(prefs, "med-change")
+  const symptomsOutcome = effectiveOutcome(prefs, "new-symptoms")
   const autoAdmin =
     prefs.automationMode === "route-high-confidence-admin" ||
     prefs.automationMode === "org-approved-auto-routing"
-  const visitPolicy = prefs.appointmentPolicies.find((p) => p.id === "new-symptoms")
-  const medChangePolicy = prefs.appointmentPolicies.find(
-    (p) => p.id === "medication-changes",
-  )
+  const attention = attentionLabels(prefs)
+  const topPriority = primaryPriority(prefs)
 
   return source.map((message) => {
     const typeTag = MESSAGE_TYPE_BY_ID[message.id]
@@ -436,120 +526,126 @@ export function applyPrefsToMessages(
 
     if (typeTag === "clarification") {
       next.ownerLabel = "Unassigned"
-      next.guardrailNote = "Uncertain messages remain uncategorized"
+      next.guardrailNote = "Uncertain situations are never automatically categorized"
       next.recommendation =
-        "Insufficient detail to route. Guardrail: leave uncategorized until the patient clarifies."
+        "Not enough detail yet — left uncategorized until you or the patient clarify."
       return next
     }
 
-    if (typeTag === "clinical-urgent" || message.category === "needs-attention") {
-      next.ownerLabel = "Physician"
-      next.recommendation = `${message.recommendation} Response goal: ${taxonomy.slaLabel.toLowerCase()}.`
+    if (typeTag === "clinical-urgent") {
+      next.ownerLabel = "You"
+      next.category = "needs-attention"
+      const urgentLabels = [
+        ...ATTENTION_SIGNALS.filter((s) => prefs.alwaysAttention[s.id]).map((s) => s.label),
+        ...prefs.customUrgentLabels,
+      ]
+      const matched =
+        message.id === "attention-hemoptysis" && prefs.alwaysAttention.bleeding
+          ? "Bleeding"
+          : urgentLabels[0] ?? attention[0] ?? "Urgent clinical concerns"
+      next.recommendation = `${message.recommendation} Always marked urgent per your settings${urgentLabels.length ? ` (${urgentLabels.slice(0, 2).join(", ")})` : ""}.`
+      next.insight = {
+        label: "Always marked urgent",
+        value: matched,
+        tone: "critical",
+      }
+      return next
+    }
+
+    if (typeTag === "routine-refill") {
+      next.ownerLabel = actionLabel(refillOutcome)
+      if (refillOutcome === "delegate-care-team" || (refillOutcome === "auto-send-policy" && autoAdmin)) {
+        next.category = "routed"
+        next.primaryAction = undefined
+        next.secondaryAction = undefined
+        next.recommendation =
+          refillOutcome === "auto-send-policy"
+            ? "Matched your workflow: routine refill can follow organization policy and leave your plate."
+            : "Matched your workflow: routine refills go to your care team — still visible here."
+        next.insight = {
+          label: "From your workflow",
+          value: "Routine refill → care team",
+        }
+      } else {
+        next.category = "refill-requests"
+        next.recommendation =
+          refillOutcome === "quick-approval"
+            ? "Surfaced for quick approval — how you said you handle routine refills."
+            : "In your review queue, based on how you handle routine refills."
+        next.insight = {
+          label: taxonomy.categories.find((c) => c.id === "refill-requests")?.label ?? "Routine Refills",
+          value: "Protocol met · waiting on you",
+        }
+      }
+      return next
+    }
+
+    if (typeTag === "med-change") {
+      next.ownerLabel = actionLabel(medChangeOutcome)
+      next.guardrailNote = "Clinical decisions are never automated"
+      if (medChangeOutcome === "recommend-appointment") {
+        next.category = "route-to-visit"
+        next.recommendation =
+          "Based on how you work: medication changes usually mean a visit — suggested here for your approval."
+      } else if (
+        medChangeOutcome === "route-clinician" ||
+        medChangeOutcome === "delegate-care-team"
+      ) {
+        next.category = "routed"
+        next.primaryAction = undefined
+        next.secondaryAction = undefined
+        next.recommendation = "Routed per your workflow for clinician follow-up."
+      } else {
+        next.category = "needs-review"
+        next.recommendation = "Kept in your review — you said medication changes stay with you."
+      }
       return next
     }
 
     if (typeTag === "new-symptoms") {
-      const owner = prefs.ownership["new-symptoms"]
-      next.ownerLabel = owner
-      if (visitPolicy?.enabled && message.id === "visit-uti") {
-        const modeLabel =
-          visitPolicy.mode === "automatic"
-            ? "Automatic visit recommendation per your policy"
-            : "Visit recommendation awaiting your approval"
+      next.ownerLabel = actionLabel(symptomsOutcome)
+      if (symptomsOutcome === "recommend-appointment") {
         next.category = "route-to-visit"
-        next.recommendation = `${modeLabel}. New symptoms owned by ${owner}.`
-        if (visitPolicy.mode === "automatic" && autoAdmin && !isPhysicianOwned(owner)) {
-          next.category = "routed"
-          next.primaryAction = undefined
-          next.secondaryAction = undefined
-          next.recommendation = `Routed to ${staffOwnerLabel(owner)} with visit scheduling recommendation (${visitPolicy.mode}).`
-        }
-      }
-      return next
-    }
-
-    if (typeTag === "medication-refills") {
-      const owner = prefs.ownership["medication-refills"]
-      next.ownerLabel = owner
-
-      if (message.id === "visit-dose-change") {
-        const mode = medChangePolicy?.mode ?? "human-in-loop"
-        next.category = "route-to-visit"
-        next.recommendation = medChangePolicy?.enabled
-          ? `Medication-change policy (${mode}): do not approve dose change in-thread. ${taxonomy.slaLabel}.`
-          : message.recommendation
-        next.guardrailNote = "Clinical decisions are never automated"
-        return next
-      }
-
-      if (message.id === "refill-lisinopril") {
-        if (!isPhysicianOwned(owner) && autoAdmin) {
-          next.category = "routed"
-          next.primaryAction = undefined
-          next.secondaryAction = undefined
-          next.recommendation = `High-confidence maintenance refill routed to ${owner} per automation preference.`
-          next.insight = {
-            label: "Routed ownership",
-            value: `${owner} · protocol met`,
-          }
-        } else if (!isPhysicianOwned(owner)) {
-          next.category = "refill-requests"
-          next.recommendation = `Recommend route to ${owner}. Automation is recommend-only — approve to hand off.`
-          next.insight = {
-            label: `Owned by ${owner}`,
-            value: "Protocol met · awaiting handoff approval",
-          }
-        } else {
-          next.category = "refill-requests"
-          next.recommendation =
-            "Maintenance refill meets protocol; clinician review remains required."
-        }
-        return next
-      }
-
-      if (message.id === "review-buried-request") {
-        next.category = "needs-review"
-        next.recommendation = `Buried refill + new dizziness. Refills owned by ${owner}; dizziness keeps this in physician review.`
-        return next
-      }
-    }
-
-    if (typeTag === "scheduling" || typeTag === "billing" || typeTag === "prior-authorizations") {
-      const owner = prefs.ownership[typeTag]
-      next.ownerLabel = owner
-      if (autoAdmin) {
+        next.recommendation =
+          "Based on how you work: new symptoms usually lead to an appointment recommendation."
+      } else if (symptomsOutcome === "route-triage") {
         next.category = "routed"
         next.primaryAction = undefined
         next.secondaryAction = undefined
-        next.recommendation = `Automatically routed to ${owner}; no clinician action required.`
+        next.recommendation = "Routed to triage per your usual workflow."
       } else {
-        next.category = "routed"
-        next.recommendation = `Recommended route to ${owner}. Recommend-only mode — no automatic handoff.`
+        next.category = "needs-review"
+        next.recommendation = "In your review — you prefer to look at new symptoms yourself."
       }
       return next
     }
 
-    if (typeTag === "lab-results" || typeTag === "referral-requests") {
-      const owner = prefs.ownership[typeTag]
-      next.ownerLabel = owner
-      if (!isPhysicianOwned(owner) && autoAdmin) {
-        next.category = "routed"
-        next.primaryAction = undefined
-        next.secondaryAction = undefined
-        next.recommendation = `Routed to ${owner} per ownership and automation settings.`
-      } else if (!isPhysicianOwned(owner)) {
-        next.recommendation = `Recommend route to ${owner} per your message ownership.`
+    if (typeTag === "review") {
+      next.ownerLabel = "You"
+      next.category = "needs-review"
+      if (topPriority === "quick-wins") {
+        next.recommendation = `${message.recommendation} Prioritized as routine work you can finish quickly.`
+      } else if (topPriority === "longest-waiting") {
+        next.recommendation = `${message.recommendation} Shown with longer-waiting threads first in mind.`
+      } else if (topPriority === "approaching-sla") {
+        next.recommendation = `${message.recommendation} Watched against your ${taxonomy.slaLabel.toLowerCase()}.`
+      }
+      return next
+    }
+
+    if (typeTag === "admin-route") {
+      next.ownerLabel = "Care team"
+      next.category = "routed"
+      if (prefs.automationMode === "recommend-only") {
+        next.recommendation =
+          "Recommended care-team route — still visible so you can see work leaving your plate."
+      } else {
+        next.recommendation =
+          "Routed to your care team per your assistance level. Still visible here."
       }
       return next
     }
 
     return next
   })
-}
-
-export function getTaxonomyCategory(
-  taxonomy: OverviewTaxonomy,
-  id: CategoryId,
-): CategoryConfig {
-  return getCategoryFromTaxonomy(taxonomy, id)
 }

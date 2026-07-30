@@ -39,9 +39,25 @@ export function WorkflowSetupProvider({ children }: { children: ReactNode }) {
 
   const setDraft = useCallback(
     (updater: WorkflowPrefs | ((prev: WorkflowPrefs) => WorkflowPrefs)) => {
-      setDraftState((prev) =>
-        typeof updater === "function" ? updater(prev) : updater,
-      )
+      setDraftState((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater
+        return {
+          ...PHYSICIAN_DEFAULTS,
+          ...next,
+          situations: { ...PHYSICIAN_DEFAULTS.situations, ...next.situations },
+          outcomes: { ...PHYSICIAN_DEFAULTS.outcomes, ...next.outcomes },
+          priorityOrder:
+            next.priorityOrder?.length === PHYSICIAN_DEFAULTS.priorityOrder.length
+              ? next.priorityOrder
+              : PHYSICIAN_DEFAULTS.priorityOrder,
+          alwaysAttention: {
+            ...PHYSICIAN_DEFAULTS.alwaysAttention,
+            ...next.alwaysAttention,
+          },
+          customUrgentLabels:
+            next.customUrgentLabels ?? PHYSICIAN_DEFAULTS.customUrgentLabels,
+        }
+      })
     },
     [],
   )

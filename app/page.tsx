@@ -92,7 +92,7 @@ export default function Page() {
     )
     const patient = messages.find((m) => m.id === id)?.patient.name
     if (remember && patient) {
-      setLearnedNote(`Preference saved. AI will categorize messages like ${patient}'s this way going forward.`)
+      setLearnedNote(`Got it — we'll organize messages like ${patient}'s this way going forward.`)
     }
     setRecatMessage(null)
   }
@@ -114,7 +114,6 @@ export default function Page() {
             resolved={resolvedCount}
             lastResolvedAt={lastResolvedAt}
             physicianName="Dr. Amara Chen"
-            slaLabel={taxonomy.slaLabel}
             activeNav="overview"
           />
 
@@ -126,10 +125,10 @@ export default function Page() {
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground">
-                  Workflow guardrails · {taxonomy.automationLabel}
+                  Assembled from your workflow · Prioritizing {taxonomy.priorityLabel.toLowerCase()}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {taxonomy.guardrails.slice(0, 3).join(" · ")}
+                  {taxonomy.slaLabel} · {taxonomy.automationLabel}
                 </p>
               </div>
             </div>

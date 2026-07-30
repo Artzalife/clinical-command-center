@@ -44,7 +44,7 @@ export default function InboxPage() {
         <div className="mb-6">
           <h2 className="text-base font-semibold text-foreground">Inbox</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Untriaged portal messages. Open Today&apos;s Overview for AI-assisted routing.
+            Untriaged portal messages. Open Smart overview for assisted routing.
           </p>
         </div>
 
