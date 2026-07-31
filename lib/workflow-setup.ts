@@ -428,12 +428,12 @@ export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
       id: "clinical-attention",
       label:
         topPriority === "urgent-clinical"
-          ? "Start here — clinical attention"
-          : `Start here — ${formatPriorityLabel(prefs).toLowerCase()}`,
+          ? "Clinical attention"
+          : formatPriorityLabel(prefs),
       description: formatSlaLabel(prefs),
       tone: "attention",
       icon: AlertTriangle,
-      stageIds: ["needs-attention", "needs-review"],
+      stageIds: ["needs-attention", "needs-review", "needs-clarification"],
     },
     {
       id: "refill-requests",
@@ -442,14 +442,6 @@ export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
       tone: "refill",
       icon: Pill,
       stageIds: ["refill-requests"],
-    },
-    {
-      id: "needs-clarification",
-      label: "Needs clarification",
-      description: "Never auto-categorized when uncertain",
-      tone: "clarification",
-      icon: MessageCircleQuestion,
-      stageIds: ["needs-clarification"],
     },
     {
       id: "auto-routed",

@@ -17,7 +17,6 @@ import { ExecutiveSummary } from "@/components/executive-summary"
 import { BucketSection } from "@/components/bucket-section"
 import { RecategorizeDialog } from "@/components/recategorize-dialog"
 import { ChartPanel } from "@/components/chart-panel"
-import { WorkflowSettingsCard } from "@/components/workflow-settings-card"
 import { useResolutions } from "@/components/resolutions-provider"
 import { useWorkflowSetup } from "@/components/workflow-setup-provider"
 
@@ -114,12 +113,6 @@ export default function Page() {
             inboxCount={15}
           />
 
-          <WorkflowSettingsCard
-            priorityLabel={taxonomy.priorityLabel}
-            slaLabel={taxonomy.slaLabel}
-            automationLabel={taxonomy.automationLabel}
-          />
-
           <ExecutiveSummary
             buckets={taxonomy.buckets}
             counts={counts}
@@ -133,9 +126,9 @@ export default function Page() {
                 <BucketSection
                   key={bucket.id}
                   bucket={bucket}
-                  categories={taxonomy.categories}
                   messages={messages.filter((m) => bucket.stageIds.includes(m.category))}
                   approvedIds={approvedIds}
+                  showHeader={!activeFilter}
                   onApprove={handleApprove}
                   onEdit={handleEdit}
                   onRecategorize={setRecatMessage}

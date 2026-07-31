@@ -81,7 +81,8 @@ export function WorkflowSetupProvider({ children }: { children: ReactNode }) {
   const editSetup = useCallback(() => {
     setDraftState((prev) => prefs ?? prev)
     setCompleted(false)
-    setStepIndex(0)
+    // Step 3 (1-based): Common situations — back still reaches About / Welcome.
+    setStepIndex(SETUP_STEPS.indexOf("situations"))
   }, [prefs])
 
   const resetSetup = useCallback(() => {

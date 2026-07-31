@@ -85,7 +85,6 @@ export function getCategory(id: CategoryId): CategoryConfig {
 export type BucketId =
   | "clinical-attention"
   | "refill-requests"
-  | "needs-clarification"
   | "auto-routed"
 
 export type BucketConfig = {
@@ -101,11 +100,11 @@ export type BucketConfig = {
 export const BUCKETS: BucketConfig[] = [
   {
     id: "clinical-attention",
-    label: "Clinical attention needed",
-    description: "Severe risk first, then in-thread review",
+    label: "Clinical attention",
+    description: "Urgent clinical work and items needing your review",
     tone: "attention",
     icon: AlertTriangle,
-    stageIds: ["needs-attention", "needs-review"],
+    stageIds: ["needs-attention", "needs-review", "needs-clarification"],
   },
   {
     id: "refill-requests",
@@ -114,14 +113,6 @@ export const BUCKETS: BucketConfig[] = [
     tone: "refill",
     icon: Pill,
     stageIds: ["refill-requests"],
-  },
-  {
-    id: "needs-clarification",
-    label: "Needs clarification",
-    description: "More information needed first",
-    tone: "clarification",
-    icon: MessageCircleQuestion,
-    stageIds: ["needs-clarification"],
   },
   {
     id: "auto-routed",
