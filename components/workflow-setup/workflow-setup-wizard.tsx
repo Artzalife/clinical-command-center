@@ -13,8 +13,12 @@ import {
   SAFETY_COMMITMENTS,
   SETUP_STEPS,
   SITUATION_QUESTIONS,
+  deriveFilterContents,
+  filterBucketLabel,
+  filterContentLabel,
   formatPrefsSummary,
-  priorityLabel,
+  hasFilterContents,
+  isCatalogPriority,
   withLockedPriorityFirst,
   LOCKED_PRIORITY_ID,
   type AutomationMode,
@@ -47,10 +51,21 @@ export function WorkflowSetupWizard() {
   const [newFocusLabel, setNewFocusLabel] = useState("")
   const [addingUrgent, setAddingUrgent] = useState(false)
   const [newUrgentLabel, setNewUrgentLabel] = useState("")
+  const [addingContentFor, setAddingContentFor] = useState<string | null>(null)
+  const [newContentLabel, setNewContentLabel] = useState("")
 
   useEffect(() => {
     if (completed) router.replace("/")
   }, [completed, router])
+
+  useEffect(() => {
+    if (stepId !== "priorities") return
+    if (hasFilterContents(draft.filterContents)) return
+    setDraft((prev) => ({
+      ...prev,
+      filterContents: deriveFilterContents(prev.situations),
+    }))
+  }, [stepId, draft.filterContents, setDraft])
 
   if (completed) {
     return (
@@ -173,10 +188,11 @@ export function WorkflowSetupWizard() {
         stepId={stepId}
         stepIndex={stepIndex}
         title="How do you handle common situations?"
-        description="Learning your habits helps us personalize your experience."
+        description="This helps us provide quick actions customized to your habits."
         onBack={goBack}
         onContinue={() => {
           // Carry situation answers into overlapping outcome questions as a starting point.
+          // Prefill Step 4 filter membership from the latest situation actions.
           setDraft((prev) => ({
             ...prev,
             outcomes: {
@@ -184,6 +200,7 @@ export function WorkflowSetupWizard() {
               "new-symptoms": prev.situations["new-symptoms"],
               "med-change": prev.situations["med-change"],
             },
+            filterContents: deriveFilterContents(prev.situations),
           }))
           goNext()
         }}
@@ -341,13 +358,23 @@ export function WorkflowSetupWizard() {
       setNewFocusLabel("")
     }
 
-    function addCustomFocus(label: string) {
+    function addCustomFilter(label: string) {
       const trimmed = label.trim()
       if (!trimmed) return
-      if (order.includes(trimmed) || PRIORITY_ITEMS.some((item) => item.label === trimmed)) {
+      if (
+        order.includes(trimmed) ||
+        PRIORITY_ITEMS.some((item) => item.label.toLowerCase() === trimmed.toLowerCase())
+      ) {
         return
       }
-      commitOrder([...order, trimmed])
+      setDraft((prev) => ({
+        ...prev,
+        priorityOrder: withLockedPriorityFirst([...prev.priorityOrder, trimmed]),
+        filterContents: {
+          ...prev.filterContents,
+          [trimmed]: prev.filterContents?.[trimmed] ?? [],
+        },
+      }))
       setNewFocusLabel("")
       setAddingFocus(false)
     }
@@ -357,7 +384,7 @@ export function WorkflowSetupWizard() {
         stepId={stepId}
         stepIndex={stepIndex}
         title="Help us list your priorities"
-        description="Urgent clinical concerns stay first. Reorder, hide, or add other focus areas anytime."
+        description="We added your preferences to our filtering system. Add more to each to help us categorize incoming messages for you."
         onBack={goBack}
         onContinue={() => {
           commitOrder(order)
@@ -366,7 +393,9 @@ export function WorkflowSetupWizard() {
       >
         <div className="space-y-2">
           {order.map((id, index) => {
-            const label = priorityLabel(id)
+            const label = isCatalogPriority(id)
+              ? filterBucketLabel(draft, id)
+              : id
             const isLocked = id === LOCKED_PRIORITY_ID
             const isUrgentClinical = isLocked
             // Slot ranks stay put outside each box; content moves between slots.
@@ -576,11 +605,119 @@ export function WorkflowSetupWizard() {
                           className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
                         >
                           <Plus className="size-4" aria-hidden="true" />
-                          Add clinical concern
+                          Add another
                         </button>
                       )}
                     </div>
-                  ) : null}
+                  ) : (
+                    <div className="px-3 pb-3 pt-0">
+                      {(draft.filterContents?.[id] ?? []).length === 0 ? (
+                        <p className="mt-1 px-2 text-sm text-foreground/70">
+                          Nothing from your situations maps here yet — add one
+                          or hide this filter.
+                        </p>
+                      ) : (
+                        <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+                          {(draft.filterContents?.[id] ?? []).map((entry) => (
+                            <label
+                              key={entry}
+                              className="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground hover:bg-muted/40"
+                            >
+                              <input
+                                type="checkbox"
+                                checked
+                                onChange={() =>
+                                  setDraft((prev) => ({
+                                    ...prev,
+                                    filterContents: {
+                                      ...prev.filterContents,
+                                      [id]: (prev.filterContents?.[id] ?? []).filter(
+                                        (item) => item !== entry,
+                                      ),
+                                    },
+                                  }))
+                                }
+                                className="size-4 rounded border-border"
+                              />
+                              {filterContentLabel(entry)}
+                            </label>
+                          ))}
+                        </div>
+                      )}
+
+                      {addingContentFor === id ? (
+                        <div className="mt-2 flex gap-2 px-2">
+                          <input
+                            type="text"
+                            value={newContentLabel}
+                            onChange={(e) => setNewContentLabel(e.target.value)}
+                            placeholder="Add to this filter…"
+                            className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault()
+                                const trimmed = newContentLabel.trim()
+                                if (!trimmed) return
+                                setDraft((prev) => {
+                                  const current = prev.filterContents?.[id] ?? []
+                                  if (current.includes(trimmed)) return prev
+                                  return {
+                                    ...prev,
+                                    filterContents: {
+                                      ...prev.filterContents,
+                                      [id]: [...current, trimmed],
+                                    },
+                                  }
+                                })
+                                setNewContentLabel("")
+                                setAddingContentFor(null)
+                              }
+                              if (e.key === "Escape") {
+                                setNewContentLabel("")
+                                setAddingContentFor(null)
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const trimmed = newContentLabel.trim()
+                              if (trimmed) {
+                                setDraft((prev) => {
+                                  const current = prev.filterContents?.[id] ?? []
+                                  if (current.includes(trimmed)) return prev
+                                  return {
+                                    ...prev,
+                                    filterContents: {
+                                      ...prev.filterContents,
+                                      [id]: [...current, trimmed],
+                                    },
+                                  }
+                                })
+                              }
+                              setNewContentLabel("")
+                              setAddingContentFor(null)
+                            }}
+                            className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+                          >
+                            Add
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAddingContentFor(id)
+                            setNewContentLabel("")
+                          }}
+                          className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
+                        >
+                          <Plus className="size-4" aria-hidden="true" />
+                          Add another
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )
@@ -598,7 +735,7 @@ export function WorkflowSetupWizard() {
               {hiddenCatalog.length > 0 ? (
                 <div className="space-y-1">
                   <p className="px-1 text-sm font-medium text-foreground">
-                    Add a focus area
+                    Add a filter
                   </p>
                   {hiddenCatalog.map((item) => (
                     <button
@@ -607,13 +744,13 @@ export function WorkflowSetupWizard() {
                       onClick={() => addCatalogItem(item.id)}
                       className="flex w-full items-center rounded-md px-2 py-2 text-left text-sm text-foreground hover:bg-muted"
                     >
-                      {item.label}
+                      {filterBucketLabel(draft, item.id)}
                     </button>
                   ))}
                 </div>
               ) : (
                 <p className="px-1 text-sm text-foreground/75">
-                  All suggested focus areas are already shown.
+                  All suggested filters are already shown. Add a custom one below.
                 </p>
               )}
               <div className="mt-2 flex gap-2 border-t border-border px-1 pt-3">
@@ -621,12 +758,12 @@ export function WorkflowSetupWizard() {
                   type="text"
                   value={newFocusLabel}
                   onChange={(e) => setNewFocusLabel(e.target.value)}
-                  placeholder="Or type a custom focus area…"
+                  placeholder="Or type a custom filter…"
                   className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault()
-                      addCustomFocus(newFocusLabel)
+                      addCustomFilter(newFocusLabel)
                     }
                     if (e.key === "Escape") {
                       setNewFocusLabel("")
@@ -636,7 +773,7 @@ export function WorkflowSetupWizard() {
                 />
                 <button
                   type="button"
-                  onClick={() => addCustomFocus(newFocusLabel)}
+                  onClick={() => addCustomFilter(newFocusLabel)}
                   className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
                 >
                   Add
@@ -660,7 +797,7 @@ export function WorkflowSetupWizard() {
               className="inline-flex items-center gap-1.5 rounded-md px-1 py-2 text-sm font-medium text-primary hover:bg-primary/5"
             >
               <Plus className="size-4" aria-hidden="true" />
-              Add focus area
+              Add filter
             </button>
           )}
         </div>
@@ -680,11 +817,6 @@ export function WorkflowSetupWizard() {
         label: "Assist with routine administrative work",
         detail:
           "High-confidence scheduling and administrative requests can be routed automatically.",
-      },
-      {
-        id: "org-approved-auto-routing",
-        label: "Follow my organization's approved workflows",
-        detail: "Use approved routing rules for routine administrative work.",
       },
     ]
     return (
@@ -731,8 +863,8 @@ export function WorkflowSetupWizard() {
     <SetupShell
       stepId={stepId}
       stepIndex={stepIndex}
-      title="A few promises we keep"
-      description="Before we start, we want you to know exactly where the line is. These aren't features — they're commitments about how the assistant operates inside the workflow you just taught it."
+      title="Your view is based on what you taught us"
+      description="Edit anything before continuing"
       onBack={goBack}
       continueLabel="Continue to Smart View"
       continueDisabled={!draft.safetyAcknowledged}
@@ -745,16 +877,8 @@ export function WorkflowSetupWizard() {
         router.push("/")
       }}
     >
-      <div className="mb-6 space-y-3">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">
-            Here&apos;s how we&apos;ll help you
-          </h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Based on what you taught us. Edit anything before continuing.
-          </p>
-        </div>
-        <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+      <div className="mb-6">
+        <div className="space-y-5 rounded-lg border border-border bg-card p-4">
           {formatPrefsSummary(draft).map((section) => (
             <div key={section.id} className="space-y-1.5">
               <div className="flex items-center justify-between gap-3">
@@ -781,6 +905,9 @@ export function WorkflowSetupWizard() {
         </div>
       </div>
 
+      <h3 className="mb-3 text-sm font-semibold text-foreground">
+        Lastly, we take your settings seriously.
+      </h3>
       <ul className="space-y-3 rounded-lg border border-border bg-card p-5">
         {SAFETY_COMMITMENTS.map((item) => (
           <li key={item} className="flex gap-2 text-sm text-foreground">

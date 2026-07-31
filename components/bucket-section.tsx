@@ -41,22 +41,29 @@ export function BucketSection({
       className="scroll-mt-6"
     >
       {showHeader ? (
-        <div className="mb-3 flex items-center gap-2">
-          <span
-            className={cn(
-              "flex size-7 items-center justify-center rounded-lg",
-              tone.iconWrap,
-            )}
-          >
-            <Icon className="size-3.5" aria-hidden="true" />
-          </span>
-          <h3
-            id={`bucket-${bucket.id}`}
-            className="text-sm font-semibold text-foreground"
-          >
-            {bucket.label} ({pendingCount})
-          </h3>
-          <span className="ml-1 h-px flex-1 bg-border" aria-hidden="true" />
+        <div className="mb-3">
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "flex size-7 items-center justify-center rounded-lg",
+                tone.iconWrap,
+              )}
+            >
+              <Icon className="size-3.5" aria-hidden="true" />
+            </span>
+            <h3
+              id={`bucket-${bucket.id}`}
+              className="text-sm font-semibold text-foreground"
+            >
+              {bucket.label} ({pendingCount})
+            </h3>
+            <span className="ml-1 h-px flex-1 bg-border" aria-hidden="true" />
+          </div>
+          {bucket.description ? (
+            <p className="mt-1.5 pl-9 text-xs leading-relaxed text-muted-foreground">
+              {bucket.description}
+            </p>
+          ) : null}
         </div>
       ) : null}
 

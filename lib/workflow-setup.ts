@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   CalendarPlus,
   ClipboardList,
+  FolderPlus,
   MessageCircleQuestion,
   Pill,
   Users,
@@ -10,6 +11,7 @@ import {
   PORTAL_MESSAGES,
   ROUTED_ACK_ACTIONS,
   type BucketConfig,
+  type BucketId,
   type CategoryConfig,
   type CategoryId,
   type TriageMessage,
@@ -133,33 +135,31 @@ export const SITUATION_QUESTIONS: {
 
 export type OutcomeId = "routine-refill" | "new-symptoms" | "med-change"
 
-export type PriorityItemId =
-  | "urgent-clinical"
-  | "quick-wins"
-  | "approaching-sla"
-  | "appointment-recommendations"
-  | "lab-review"
-  | "medication-requests"
+/** Filter priorities match Smart View bucket ids (excluding uncategorized). */
+export type PriorityItemId = Exclude<BucketId, "uncategorized">
 
 export const PRIORITY_ITEMS: { id: PriorityItemId; label: string }[] = [
-  { id: "urgent-clinical", label: "Urgent clinical concerns" },
-  { id: "quick-wins", label: "Routine work that can be completed quickly" },
-  {
-    id: "approaching-sla",
-    label: "Messages waiting longest or nearing response goal",
-  },
-  {
-    id: "appointment-recommendations",
-    label: "Messages where a visit is recommended",
-  },
-  { id: "lab-review", label: "Patient questions on lab results" },
-  { id: "medication-requests", label: "Patient refill requests" },
+  { id: "clinical-attention", label: "Clinical attention" },
+  { id: "clinical-review", label: "Needs your review" },
+  { id: "refill-requests", label: "Routine refills" },
+  { id: "auto-routed", label: "Appointments and routing" },
 ]
 
 /** Always stays first; cannot be reordered or hidden. */
-export const LOCKED_PRIORITY_ID: PriorityItemId = "urgent-clinical"
+export const LOCKED_PRIORITY_ID: PriorityItemId = "clinical-attention"
 
 export const DEFAULT_PRIORITY_ORDER: string[] = PRIORITY_ITEMS.map((item) => item.id)
+
+/** Map legacy Step 4 focus areas onto the real Smart View filters. */
+const LEGACY_PRIORITY_MAP: Record<string, PriorityItemId> = {
+  "urgent-clinical": "clinical-attention",
+  "quick-wins": "clinical-review",
+  "approaching-sla": "clinical-review",
+  "longest-waiting": "clinical-review",
+  "lab-review": "clinical-review",
+  "appointment-recommendations": "auto-routed",
+  "medication-requests": "refill-requests",
+}
 
 export function isCatalogPriority(id: string): id is PriorityItemId {
   return PRIORITY_ITEMS.some((item) => item.id === id)
@@ -169,21 +169,19 @@ export function priorityLabel(id: string): string {
   return PRIORITY_ITEMS.find((item) => item.id === id)?.label ?? id
 }
 
-/** Keep locked urgent clinical concerns pinned at the top when present. */
+/** Keep locked clinical attention pinned at the top; migrate legacy ids. */
 export function withLockedPriorityFirst(order: string[]): string[] {
-  // Migrate legacy "longest-waiting" into the combined approaching-sla item.
-  const migrated = order.map((id) =>
-    id === "longest-waiting" ? "approaching-sla" : id,
-  )
+  const migrated = order.map((id) => LEGACY_PRIORITY_MAP[id] ?? id)
   const deduped: string[] = []
   for (const id of migrated) {
     if (!deduped.includes(id)) deduped.push(id)
   }
   const withoutLocked = deduped.filter((id) => id !== LOCKED_PRIORITY_ID)
-  if (deduped.includes(LOCKED_PRIORITY_ID)) {
-    return [LOCKED_PRIORITY_ID, ...withoutLocked]
-  }
   return [LOCKED_PRIORITY_ID, ...withoutLocked]
+}
+
+export function isCustomFilter(id: string): boolean {
+  return id !== LOCKED_PRIORITY_ID && !isCatalogPriority(id)
 }
 
 export type ResponseSla = "24-hours" | "48-hours" | "org-default"
@@ -206,7 +204,9 @@ export const ATTENTION_SIGNALS: { id: AttentionSignalId; label: string }[] = [
 export type AutomationMode =
   | "recommend-only"
   | "route-high-confidence-admin"
-  | "org-approved-auto-routing"
+
+/** Situation ids and/or custom labels included in each Smart View filter. */
+export type FilterContents = Record<string, string[]>
 
 export type WorkflowPrefs = {
   role: ClinicianRole
@@ -216,6 +216,7 @@ export type WorkflowPrefs = {
   responseSla: ResponseSla
   alwaysAttention: Record<AttentionSignalId, boolean>
   customUrgentLabels: string[]
+  filterContents: FilterContents
   automationMode: AutomationMode
   safetyAcknowledged: boolean
 }
@@ -240,15 +241,113 @@ export const SETUP_STEP_LABELS: Record<SetupStepId, string> = {
   safety: "Safety",
 }
 
+export function emptyFilterContents(): FilterContents {
+  return {
+    "clinical-attention": [],
+    "clinical-review": [],
+    "refill-requests": [],
+    "auto-routed": [],
+  }
+}
+
+export function isSituationId(id: string): id is SituationId {
+  return SITUATION_QUESTIONS.some((question) => question.id === id)
+}
+
+export function filterContentLabel(entry: string): string {
+  if (isSituationId(entry)) {
+    return (
+      SITUATION_QUESTIONS.find((question) => question.id === entry)?.prompt ?? entry
+    )
+  }
+  return entry
+}
+
+/** Map a Step 3 situation + action to the Smart View filter it belongs in. */
+export function defaultFilterForSituation(
+  situationId: SituationId,
+  action: SituationAction,
+): PriorityItemId {
+  if (situationId === "routine-refill") {
+    if (action === "delegate-care-team" || action === "auto-send-policy") {
+      return "auto-routed"
+    }
+    if (action === "something-else") return "clinical-review"
+    // quick-approval and review-myself stay under Routine refills
+    return "refill-requests"
+  }
+
+  switch (action) {
+    case "review-myself":
+    case "something-else":
+      return "clinical-review"
+    case "quick-approval":
+      return "refill-requests"
+    case "recommend-appointment":
+    case "delegate-care-team":
+    case "route-triage":
+    case "route-clinician":
+    case "auto-send-policy":
+      return "auto-routed"
+    default:
+      return "clinical-review"
+  }
+}
+
+/** Prefill filter membership from Step 3 answers (Clinical attention stays signal-based). */
+export function deriveFilterContents(
+  situations: Record<SituationId, SituationChoice>,
+): FilterContents {
+  const contents = emptyFilterContents()
+  for (const question of SITUATION_QUESTIONS) {
+    const action = situations[question.id]?.action ?? "review-myself"
+    const bucket = defaultFilterForSituation(question.id, action)
+    if (bucket === "clinical-attention") continue
+    if (!contents[bucket].includes(question.id)) {
+      contents[bucket].push(question.id)
+    }
+  }
+  return contents
+}
+
+export function hasFilterContents(contents: FilterContents | undefined): boolean {
+  if (!contents) return false
+  return PRIORITY_ITEMS.some(
+    (item) => item.id !== LOCKED_PRIORITY_ID && (contents[item.id]?.length ?? 0) > 0,
+  )
+}
+
+/** Human-readable includes line for Smart View bucket descriptions. */
+export function formatFilterIncludes(
+  prefs: WorkflowPrefs,
+  bucketId: string,
+): string | null {
+  if (bucketId === "clinical-attention") {
+    const labels = [
+      ...ATTENTION_SIGNALS.filter((signal) => prefs.alwaysAttention[signal.id]).map(
+        (signal) => signal.label,
+      ),
+      ...prefs.customUrgentLabels.map((label) => label.trim()).filter(Boolean),
+    ]
+    if (labels.length === 0) return null
+    return `Includes: ${labels.join(" · ")}`
+  }
+  const entries = prefs.filterContents?.[bucketId] ?? []
+  if (entries.length === 0) return null
+  return `Includes: ${entries.map(filterContentLabel).join(" · ")}`
+}
+
+const DEFAULT_SITUATIONS: Record<SituationId, SituationChoice> = {
+  "routine-refill": { action: "quick-approval" },
+  "med-change": { action: "recommend-appointment" },
+  "new-symptoms": { action: "recommend-appointment" },
+  "test-request": { action: "review-myself" },
+  "abnormal-labs": { action: "review-myself" },
+}
+
 export const PHYSICIAN_DEFAULTS: WorkflowPrefs = {
   role: "physician",
-  situations: {
-    "routine-refill": { action: "quick-approval" },
-    "med-change": { action: "recommend-appointment" },
-    "new-symptoms": { action: "recommend-appointment" },
-    "test-request": { action: "review-myself" },
-    "abnormal-labs": { action: "review-myself" },
-  },
+  situations: DEFAULT_SITUATIONS,
   outcomes: {
     "routine-refill": { action: "quick-approval" },
     "new-symptoms": { action: "recommend-appointment" },
@@ -264,6 +363,7 @@ export const PHYSICIAN_DEFAULTS: WorkflowPrefs = {
     "mental-health": true,
   },
   customUrgentLabels: [],
+  filterContents: deriveFilterContents(DEFAULT_SITUATIONS),
   automationMode: "recommend-only",
   safetyAcknowledged: false,
 }
@@ -302,20 +402,17 @@ export function formatAutomationLabel(mode: AutomationMode): string {
       return "Recommend only — you review everything before action"
     case "route-high-confidence-admin":
       return "Assist with routine administrative work"
-    case "org-approved-auto-routing":
-      return "Follow organization-approved workflows"
   }
 }
 
 export function formatPriorityLabel(prefs: WorkflowPrefs): string {
-  const top = prefs.priorityOrder[0]
-  if (!top) return "Urgent clinical concerns"
-  return priorityLabel(top)
+  const top = primaryPriority(prefs)
+  return filterBucketLabel(prefs, top)
 }
 
 export function primaryPriority(prefs: WorkflowPrefs): PriorityItemId {
-  const first = prefs.priorityOrder.find(isCatalogPriority)
-  return first ?? "urgent-clinical"
+  const first = withLockedPriorityFirst(prefs.priorityOrder).find(isCatalogPriority)
+  return first ?? LOCKED_PRIORITY_ID
 }
 
 export type PrefsSummarySectionId =
@@ -347,8 +444,10 @@ export function formatPrefsSummary(prefs: WorkflowPrefs): PrefsSummarySection[] 
     return `${question.prompt}: ${optionLabel}${note}`
   })
 
-  const priorityLines = prefs.priorityOrder.map((id, index) => {
-    return `${index + 1}. ${priorityLabel(id)}`
+  const priorityLines = withLockedPriorityFirst(prefs.priorityOrder).map((id, index) => {
+    return `${index + 1}. ${
+      isCatalogPriority(id) ? filterBucketLabel(prefs, id) : priorityLabel(id)
+    }`
   })
 
   const urgentLabels = [
@@ -414,6 +513,23 @@ function effectiveOutcome(
   return prefs.outcomes[id]?.action ?? prefs.situations[id]?.action ?? "review-myself"
 }
 
+function deriveRefillLabel(prefs: WorkflowPrefs): string {
+  const refillOutcome = effectiveOutcome(prefs, "routine-refill")
+  if (refillOutcome === "quick-approval" || refillOutcome === "review-myself") {
+    return "Routine refills"
+  }
+  if (refillOutcome === "delegate-care-team" || refillOutcome === "auto-send-policy") {
+    return "Refills → Care team"
+  }
+  return "Refill requests"
+}
+
+/** Display label shared by Step 4 rows and Smart View filter chips. */
+export function filterBucketLabel(prefs: WorkflowPrefs, id: PriorityItemId): string {
+  if (id === "refill-requests") return deriveRefillLabel(prefs)
+  return priorityLabel(id)
+}
+
 function slaCountdown(receivedAt: string, prefs: WorkflowPrefs): string {
   const hours =
     prefs.responseSla === "48-hours" ? 48 : prefs.responseSla === "org-default" ? 36 : 24
@@ -431,41 +547,26 @@ function slaCountdown(receivedAt: string, prefs: WorkflowPrefs): string {
 }
 
 function attentionLabels(prefs: WorkflowPrefs): string[] {
-  return prefs.priorityOrder
+  return withLockedPriorityFirst(prefs.priorityOrder)
+    .filter(isCatalogPriority)
     .slice(0, 3)
-    .map((id) => priorityLabel(id))
+    .map((id) => filterBucketLabel(prefs, id))
 }
 
 export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
   const refillOutcome = effectiveOutcome(prefs, "routine-refill")
   const medChangeOutcome = effectiveOutcome(prefs, "med-change")
   const symptomsOutcome = effectiveOutcome(prefs, "new-symptoms")
-  const topPriority = primaryPriority(prefs)
   const attention = attentionLabels(prefs)
+  const orderedFilters = withLockedPriorityFirst(prefs.priorityOrder)
 
-  const refillLabel =
-    refillOutcome === "quick-approval" || refillOutcome === "review-myself"
-      ? "Routine Refills"
-      : refillOutcome === "delegate-care-team" || refillOutcome === "auto-send-policy"
-        ? "Refills → Care Team"
-        : "Refill Requests"
+  const refillLabel = deriveRefillLabel(prefs)
 
   const visitLabel =
     medChangeOutcome === "recommend-appointment" ||
     symptomsOutcome === "recommend-appointment"
       ? "Suggested Appointments"
       : "Route to Visit"
-
-  const reviewLabel =
-    topPriority === "quick-wins"
-      ? "Quick Completions"
-      : topPriority === "approaching-sla"
-        ? "Time-Sensitive"
-        : topPriority === "lab-review"
-          ? "Lab Review"
-          : topPriority === "medication-requests"
-            ? "Medication Requests"
-            : "Your Review"
 
   const categories: CategoryConfig[] = [
     {
@@ -480,8 +581,8 @@ export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
     },
     {
       id: "needs-review",
-      label: reviewLabel,
-      description: `From your workflow · prioritize ${formatPriorityLabel(prefs).toLowerCase()}`,
+      label: "Needs your review",
+      description: "Non-urgent clinical follow-ups and clarifications",
       tone: "review",
       icon: ClipboardList,
     },
@@ -522,46 +623,59 @@ export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
     },
   ]
 
-  const buckets: BucketConfig[] = [
-    {
+  const bucketById: Record<PriorityItemId, BucketConfig> = {
+    "clinical-attention": {
       id: "clinical-attention",
-      label:
-        topPriority === "urgent-clinical"
-          ? "Clinical attention"
-          : formatPriorityLabel(prefs),
-      description: formatSlaLabel(prefs),
+      label: filterBucketLabel(prefs, "clinical-attention"),
+      description:
+        formatFilterIncludes(prefs, "clinical-attention") ?? formatSlaLabel(prefs),
       tone: "attention",
       icon: AlertTriangle,
       stageIds: ["needs-attention"],
     },
-    {
+    "clinical-review": {
       id: "clinical-review",
-      label: "Needs your review",
+      label: filterBucketLabel(prefs, "clinical-review"),
       description:
-        reviewLabel === "Your Review"
-          ? "Non-urgent clinical follow-ups and clarifications"
-          : `Includes ${reviewLabel.toLowerCase()} and clarifications`,
+        formatFilterIncludes(prefs, "clinical-review") ??
+        "Non-urgent clinical follow-ups and clarifications",
       tone: "review",
       icon: ClipboardList,
       stageIds: ["needs-review", "needs-clarification"],
     },
-    {
+    "refill-requests": {
       id: "refill-requests",
-      label: refillLabel,
-      description: actionLabel(refillOutcome),
+      label: filterBucketLabel(prefs, "refill-requests"),
+      description:
+        formatFilterIncludes(prefs, "refill-requests") ?? actionLabel(refillOutcome),
       tone: "refill",
       icon: Pill,
       stageIds: ["refill-requests"],
     },
-    {
+    "auto-routed": {
       id: "auto-routed",
-      label: "Appointments and routing",
-      description: "Quick actions suggested",
+      label: filterBucketLabel(prefs, "auto-routed"),
+      description:
+        formatFilterIncludes(prefs, "auto-routed") ?? "Quick actions suggested",
       tone: "routed",
       icon: Users,
       stageIds: ["route-to-visit", "routed"],
     },
-  ]
+  }
+
+  // Chip order and visibility come from Step 4 priorityOrder (Hide removes a chip).
+  const buckets: BucketConfig[] = orderedFilters.map((id) => {
+    if (isCatalogPriority(id)) return bucketById[id]
+    return {
+      id,
+      label: id,
+      description:
+        formatFilterIncludes(prefs, id) ?? "Custom filter from your workflow",
+      tone: "clarification" as const,
+      icon: FolderPlus,
+      stageIds: [],
+    }
+  })
 
   const guardrails = [
     ...SAFETY_COMMITMENTS,
@@ -610,10 +724,7 @@ export function applyPrefsToMessages(
   const refillOutcome = effectiveOutcome(prefs, "routine-refill")
   const medChangeOutcome = effectiveOutcome(prefs, "med-change")
   const symptomsOutcome = effectiveOutcome(prefs, "new-symptoms")
-  const autoAdmin =
-    prefs.automationMode === "route-high-confidence-admin" ||
-    prefs.automationMode === "org-approved-auto-routing"
-  const topPriority = primaryPriority(prefs)
+  const autoAdmin = prefs.automationMode === "route-high-confidence-admin"
 
   return source.map((message) => {
     const typeTag = MESSAGE_TYPE_BY_ID[message.id]
@@ -722,11 +833,6 @@ export function applyPrefsToMessages(
     if (typeTag === "review") {
       next.ownerLabel = "You"
       next.category = "needs-review"
-      if (topPriority === "quick-wins") {
-        next.recommendation = `${message.recommendation} Prioritized as routine work you can finish quickly.`
-      } else if (topPriority === "approaching-sla") {
-        next.recommendation = `${message.recommendation} Prioritized by wait time and your ${taxonomy.slaLabel.toLowerCase()}.`
-      }
       return next
     }
 

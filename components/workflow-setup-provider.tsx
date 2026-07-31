@@ -59,6 +59,10 @@ export function WorkflowSetupProvider({ children }: { children: ReactNode }) {
           },
           customUrgentLabels:
             next.customUrgentLabels ?? PHYSICIAN_DEFAULTS.customUrgentLabels,
+          filterContents: {
+            ...PHYSICIAN_DEFAULTS.filterContents,
+            ...next.filterContents,
+          },
         }
       })
     },

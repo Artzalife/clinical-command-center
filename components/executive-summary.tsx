@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { SlidersHorizontal, X } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { BucketConfig, BucketId, CategoryId } from "@/lib/triage"
+import type { BucketConfig, CategoryId } from "@/lib/triage"
 import { UNCATEGORIZED_BUCKET } from "@/lib/triage"
 import { TONE_STYLES } from "@/components/tone-styles"
 import { Button } from "@/components/ui/button"
@@ -12,8 +12,8 @@ import { useWorkflowSetup } from "@/components/workflow-setup-provider"
 type ExecutiveSummaryProps = {
   buckets: BucketConfig[]
   counts: Record<CategoryId, number>
-  activeFilter: BucketId | null
-  onSelect: (id: BucketId | null) => void
+  activeFilter: string | null
+  onSelect: (id: string | null) => void
   uncategorizedCount: number
 }
 
@@ -37,6 +37,9 @@ export function ExecutiveSummary({
 
   return (
     <section aria-label="Message filters" className="mx-auto max-w-[1400px] px-8 pt-4">
+      <p className="mb-2 text-sm text-muted-foreground">
+        Organized from your priorities
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         {buckets.map((bucket) => {
           const tone = TONE_STYLES[bucket.tone]
@@ -52,6 +55,7 @@ export function ExecutiveSummary({
               type="button"
               aria-pressed={isActive}
               aria-label={`${bucket.label}, ${total} messages`}
+              title={bucket.description}
               onClick={() => onSelect(isActive ? null : bucket.id)}
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",

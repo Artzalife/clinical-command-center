@@ -6,7 +6,6 @@ import { Sparkles, X } from "lucide-react"
 import {
   TOTAL_INBOX_COUNT,
   UNCATEGORIZED_BUCKET,
-  type BucketId,
   type CategoryId,
   type TriageMessage,
 } from "@/lib/triage"
@@ -27,7 +26,7 @@ export default function Page() {
   const { completed, prefs } = useWorkflowSetup()
   const [messages, setMessages] = useState<TriageMessage[]>([])
   const { approvedIds, resolveMessage, hydrated } = useResolutions()
-  const [activeFilter, setActiveFilter] = useState<BucketId | null>(null)
+  const [activeFilter, setActiveFilter] = useState<string | null>(null)
   const [recatMessage, setRecatMessage] = useState<TriageMessage | null>(null)
   const [chartMessage, setChartMessage] = useState<TriageMessage | null>(null)
   const [learnedNote, setLearnedNote] = useState<string | null>(null)

@@ -105,7 +105,7 @@ export type BucketId =
   | "uncategorized"
 
 export type BucketConfig = {
-  id: BucketId
+  id: string
   label: string
   description: string
   tone: CategoryTone
@@ -133,7 +133,7 @@ export const BUCKETS: BucketConfig[] = [
   },
   {
     id: "refill-requests",
-    label: "Refill requests",
+    label: "Routine refills",
     description: "AI checked, clinician approves",
     tone: "refill",
     icon: Pill,
@@ -159,7 +159,7 @@ export const UNCATEGORIZED_BUCKET: BucketConfig = {
   stageIds: ["uncategorized"],
 }
 
-export function getBucket(id: BucketId): BucketConfig {
+export function getBucket(id: string): BucketConfig {
   if (id === "uncategorized") return UNCATEGORIZED_BUCKET
   return BUCKETS.find((bucket) => bucket.id === id) ?? BUCKETS[0]
 }
