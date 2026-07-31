@@ -137,7 +137,6 @@ export type PriorityItemId =
   | "urgent-clinical"
   | "quick-wins"
   | "approaching-sla"
-  | "longest-waiting"
   | "appointment-recommendations"
   | "lab-review"
   | "medication-requests"
@@ -145,8 +144,10 @@ export type PriorityItemId =
 export const PRIORITY_ITEMS: { id: PriorityItemId; label: string }[] = [
   { id: "urgent-clinical", label: "Urgent clinical concerns" },
   { id: "quick-wins", label: "Routine work that can be completed quickly" },
-  { id: "approaching-sla", label: "Messages nearing response goal" },
-  { id: "longest-waiting", label: "Messages nearing response-time goal" },
+  {
+    id: "approaching-sla",
+    label: "Messages waiting longest or nearing response goal",
+  },
   {
     id: "appointment-recommendations",
     label: "Messages where a visit is recommended",
@@ -170,8 +171,16 @@ export function priorityLabel(id: string): string {
 
 /** Keep locked urgent clinical concerns pinned at the top when present. */
 export function withLockedPriorityFirst(order: string[]): string[] {
-  const withoutLocked = order.filter((id) => id !== LOCKED_PRIORITY_ID)
-  if (order.includes(LOCKED_PRIORITY_ID)) {
+  // Migrate legacy "longest-waiting" into the combined approaching-sla item.
+  const migrated = order.map((id) =>
+    id === "longest-waiting" ? "approaching-sla" : id,
+  )
+  const deduped: string[] = []
+  for (const id of migrated) {
+    if (!deduped.includes(id)) deduped.push(id)
+  }
+  const withoutLocked = deduped.filter((id) => id !== LOCKED_PRIORITY_ID)
+  if (deduped.includes(LOCKED_PRIORITY_ID)) {
     return [LOCKED_PRIORITY_ID, ...withoutLocked]
   }
   return [LOCKED_PRIORITY_ID, ...withoutLocked]
@@ -450,8 +459,8 @@ export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
   const reviewLabel =
     topPriority === "quick-wins"
       ? "Quick Completions"
-      : topPriority === "longest-waiting"
-        ? "Longest Waiting"
+      : topPriority === "approaching-sla"
+        ? "Time-Sensitive"
         : topPriority === "lab-review"
           ? "Lab Review"
           : topPriority === "medication-requests"
@@ -715,10 +724,8 @@ export function applyPrefsToMessages(
       next.category = "needs-review"
       if (topPriority === "quick-wins") {
         next.recommendation = `${message.recommendation} Prioritized as routine work you can finish quickly.`
-      } else if (topPriority === "longest-waiting") {
-        next.recommendation = `${message.recommendation} Shown with longer-waiting threads first in mind.`
       } else if (topPriority === "approaching-sla") {
-        next.recommendation = `${message.recommendation} Watched against your ${taxonomy.slaLabel.toLowerCase()}.`
+        next.recommendation = `${message.recommendation} Prioritized by wait time and your ${taxonomy.slaLabel.toLowerCase()}.`
       }
       return next
     }
