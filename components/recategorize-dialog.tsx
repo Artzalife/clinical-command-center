@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { Check, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { CATEGORIES, getCategory, type CategoryId, type TriageMessage } from "@/lib/triage"
+import { ASSIGNABLE_CATEGORIES, getCategory, type CategoryId, type TriageMessage } from "@/lib/triage"
 import { TONE_STYLES } from "@/components/tone-styles"
 
 type RecategorizeDialogProps = {
@@ -66,7 +66,7 @@ export function RecategorizeDialog({ message, onClose, onConfirm }: Recategorize
         </div>
 
         <div className="mt-4 flex flex-col gap-2">
-          {CATEGORIES.map((cat) => {
+          {ASSIGNABLE_CATEGORIES.map((cat) => {
             const tone = TONE_STYLES[cat.tone]
             const isSel = selected === cat.id
             const Icon = cat.icon

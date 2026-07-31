@@ -1,0 +1,413 @@
+{
+  "audit": {
+    "title": "Smartbox MD — Configure, trust, and refine the assistant",
+    "auditor": "Claude (ux-audit skill)",
+    "date": "2026-07-31",
+    "user_goal": "A clinician should be able to configure AI to support their unique workflow, understand exactly how it will behave, and feel confident trusting it with their inbox while remaining in control.",
+    "summary": "Setup does the right trust work early: it teaches how the clinician already works, defaults to Recommend only, and ends with explicit safety commitments. The biggest gap against the goal is that expectations never close the loop — there is no preview of how this clinician’s choices will behave before Smart View starts acting, and Smart View’s categories and recommendations do not clearly echo what was taught. Mixed urgency inside Clinical attention and the Smart View (10) vs Inbox (15) count gap then undercut the promise that the assistant is predictable and never hides work. Accessibility remains a real risk: muted text-xs labels and tiny Up/Down controls make core trust and refinement tasks harder than they should be.",
+    "things_that_work": [
+      "Welcome frames setup as learning the clinician’s workflow, keeps Inbox one click away, and states preferences can change anytime.",
+      "Assistant help defaults to Recommend only (“I review everything before action is taken”), which matches remaining in control.",
+      "Priorities plus Always marked urgent give concrete guardrails before the assistant runs.",
+      "Safety commitments draw a clear line (never diagnoses, never invents, never hides, uncertain stays uncategorized, recommendations explainable).",
+      "Smart View cards show Urgent stripes and AI rationale, and Workflow settings stays reachable for later refinement."
+    ],
+    "manual_follow_ups": [
+      "Measure contrast ratios for muted-foreground on white for text-xs labels and meta copy (WCAG 1.4.3).",
+      "Keyboard order through situation chips, priority Up/Down, automation cards, and dual CTAs on urgent cards.",
+      "Screen reader announcements when filter counts and Smart View (n) update after Handle/Done.",
+      "Focus management when Workflow settings returns the user into setup mid-flow.",
+      "Confirm touch target sizes for Up/Down reorder controls and Reply message chevron on clinic hardware.",
+      "Resolve Next.js hydration error overlay captured during setup — it blocks the demo journey."
+    ],
+    "next_steps": [
+      "Prototype a “Here’s how we’ll help you” confirmation step that mirrors this clinician’s situations, priorities, and automation level before Smart View.",
+      "Align Smart View filter names and card CTAs with the language taught in setup.",
+      "Split or rename Clinical attention so urgency matches what clinicians expect.",
+      "Bump secondary UI text to ≥14px / stronger contrast and enlarge priority reorder targets, then re-shoot."
+    ]
+  },
+  "screenshots": [
+    {
+      "id": "01-setup-welcome",
+      "path": "/Users/trenderam/Documents/Coding Projects/clinical-command-center/ux-audit/01-setup-welcome.png",
+      "sub_task": "Configure AI around your workflow"
+    },
+    {
+      "id": "02-setup-about",
+      "path": "/Users/trenderam/Documents/Coding Projects/clinical-command-center/ux-audit/02-setup-about.png",
+      "sub_task": "Configure AI around your workflow"
+    },
+    {
+      "id": "03-setup-situations",
+      "path": "/Users/trenderam/Documents/Coding Projects/clinical-command-center/ux-audit/03-setup-situations.png",
+      "sub_task": "Configure AI around your workflow"
+    },
+    {
+      "id": "04-setup-priorities",
+      "path": "/Users/trenderam/Documents/Coding Projects/clinical-command-center/ux-audit/04-setup-priorities.png",
+      "sub_task": "Configure AI around your workflow"
+    },
+    {
+      "id": "05-setup-automation",
+      "path": "/Users/trenderam/Documents/Coding Projects/clinical-command-center/ux-audit/05-setup-automation.png",
+      "sub_task": "Configure AI around your workflow"
+    },
+    {
+      "id": "06-setup-safety",
+      "path": "/Users/trenderam/Documents/Coding Projects/clinical-command-center/ux-audit/06-setup-safety.png",
+      "sub_task": "Configure AI around your workflow"
+    },
+    {
+      "id": "07-smart-view",
+      "path": "/Users/trenderam/Documents/Coding Projects/clinical-command-center/ux-audit/07-smart-view.png",
+      "sub_task": "Experience Smart View"
+    },
+    {
+      "id": "08-smart-view-full",
+      "path": "/Users/trenderam/Documents/Coding Projects/clinical-command-center/ux-audit/08-smart-view-full.png",
+      "sub_task": "Experience Smart View"
+    },
+    {
+      "id": "10-inbox",
+      "path": "/Users/trenderam/Documents/Coding Projects/clinical-command-center/ux-audit/10-inbox.png",
+      "sub_task": "Experience Smart View"
+    }
+  ],
+  "findings": [
+    {
+      "id": "setup-no-behavior-preview-before-smart-view",
+      "screenshot_id": "06-setup-safety",
+      "sub_task": "Configure AI around your workflow",
+      "title": "Setup never shows how this clinician’s choices will behave",
+      "heuristics": [
+        "TRUST.1 (Clear system status)",
+        "Nielsen #1 (Visibility of system status)",
+        "Recognition rather than recall (Nielsen #6)"
+      ],
+      "severity": 4,
+      "what_we_see": "Step 6 presents generic safety promises and a readiness checkbox, then Continue to Smart View. There is no summary of this clinician’s role, situation answers, priority order, Always marked urgent list, or Recommend only automation level before the assistant starts organizing the inbox.",
+      "why_it_matters": "Success for configuration is “expectations are clear before AI takes action.” Generic commitments build partial trust, but without a concrete “here’s how we’ll help you” preview the clinician cannot verify the assistant understood their workflow before handing over the inbox.",
+      "recommendation": "Add a short confirmation step (or expand Safety) that restates their choices in plain language — e.g. “Recommend only · Urgent clinical first · Chest pain always urgent · Refills: quick approval” — with Edit links back to each step before Continue to Smart View.",
+      "region": {
+        "x_pct": 18,
+        "y_pct": 22,
+        "w_pct": 64,
+        "h_pct": 55
+      }
+    },
+    {
+      "id": "smart-clinical-attention-mixes-urgency",
+      "screenshot_id": "07-smart-view",
+      "sub_task": "Experience Smart View",
+      "title": "Clinical attention mixes urgent and non-urgent work",
+      "heuristics": [
+        "Nielsen #2 (Match between system and the real world)",
+        "Gerhardt-Powals (Reduce uncertainty)",
+        "TRUST.1 (Clear system status)"
+      ],
+      "severity": 4,
+      "what_we_see": "The Clinical attention filter shows count 5 and surfaces Urgent hemoptysis/fever cards alongside review and clarification items that have no Urgent stripe.",
+      "why_it_matters": "High-priority work should be immediately visible and recommendations should feel predictable. Mixing severities forces re-triage inside the “attention” bucket and teaches clinicians not to trust the label.",
+      "recommendation": "Rename to a neutral bucket (e.g. Needs your review) or split Urgent clinical from other clinical follow-ups so the filter name matches severity.",
+      "region": {
+        "x_pct": 5,
+        "y_pct": 18,
+        "w_pct": 22,
+        "h_pct": 14
+      }
+    },
+    {
+      "id": "journey-setup-language-does-not-map-to-smart-view",
+      "screenshot_id": "07-smart-view",
+      "sub_task": "Journey-level",
+      "title": "Smart View categories don’t echo the language taught in setup",
+      "heuristics": [
+        "Nielsen #4 (Consistency and standards)",
+        "Consistent terminology (content design)",
+        "Recognition rather than recall (Nielsen #6)"
+      ],
+      "severity": 3,
+      "what_we_see": "Setup priorities use labels like Urgent clinical concerns, Routine work that can be completed quickly, and Medication requests. Smart View filters instead show Clinical attention, Routine Refills, and Appointments and routing.",
+      "why_it_matters": "Trust depends on recognizing that Smart View is the workflow they just taught. Different names make the assistant feel like a separate product rather than a personalized continuation of setup.",
+      "recommendation": "Reuse the clinician’s priority labels (or clear mappings) as Smart View section/filter names, and show a one-line “Organized from your priorities” cue near the filters.",
+      "region": {
+        "x_pct": 4,
+        "y_pct": 16,
+        "w_pct": 70,
+        "h_pct": 16
+      }
+    },
+    {
+      "id": "smart-actions-not-tied-to-taught-workflow",
+      "screenshot_id": "07-smart-view",
+      "sub_task": "Experience Smart View",
+      "title": "Card CTAs don’t show why they match this clinician’s setup",
+      "heuristics": [
+        "TRUST.1 (Clear system status)",
+        "Nielsen #1 (Visibility of system status)",
+        "Specific, not generic (content design)"
+      ],
+      "severity": 3,
+      "what_we_see": "Urgent cards offer Page on-call and Set soonest appointment with an AI rationale about clinical severity, but no link back to the situation/priority/automation choices made in setup.",
+      "why_it_matters": "Recommendations feel trustworthy when they are predictable from what the clinician taught. Without that tether, CTAs look like the AI deciding for them — the opposite of “assistant, not replacement.”",
+      "recommendation": "Add a short “Because you prefer…” line or tooltip on recommended actions (e.g. “Because new symptoms → review myself / urgent clinical first”), and demote actions that conflict with Recommend only.",
+      "region": {
+        "x_pct": 5,
+        "y_pct": 70,
+        "w_pct": 42,
+        "h_pct": 18
+      }
+    },
+    {
+      "id": "setup-situations-decision-overload",
+      "screenshot_id": "03-setup-situations",
+      "sub_task": "Configure AI around your workflow",
+      "title": "Common situations asks for too many exclusive decisions at once",
+      "heuristics": [
+        "Hick's Law",
+        "Miller's Law",
+        "Gerhardt-Powals (Limit data density)"
+      ],
+      "severity": 3,
+      "what_we_see": "How do you handle common situations? stacks multiple clinical scenarios, each with 4–5 mutually exclusive action chips (Review myself, Quick approval, Delegate, Route, Other, etc.) on one long scroll.",
+      "why_it_matters": "Trust begins through thoughtful customization. Decision overload pushes clinicians to accept defaults blindly, so later Smart View routing won’t feel like “my workflow” even though they completed setup.",
+      "recommendation": "Lead with 2–3 high-impact situations and progressive disclosure (“Add more situations”), or use fewer exclusive choices per scenario with a clear default and Edit later.",
+      "region": {
+        "x_pct": 15,
+        "y_pct": 25,
+        "w_pct": 70,
+        "h_pct": 55
+      }
+    },
+    {
+      "id": "smart-count-gap-vs-never-hides-promise",
+      "screenshot_id": "07-smart-view",
+      "sub_task": "Journey-level",
+      "title": "Smart View (10) vs Inbox (15) conflicts with “never hides messages”",
+      "heuristics": [
+        "TRUST.1 (Clear system status)",
+        "Nielsen #1 (Visibility of system status)",
+        "Honest about uncertainty (content design)"
+      ],
+      "severity": 3,
+      "what_we_see": "Safety promises “AI never hides messages,” but the header shows Smart View (10) beside Inbox (15) with no explanation of the five-message gap.",
+      "why_it_matters": "A clinician auditing trust will notice the missing five and wonder whether the assistant suppressed work — exactly the fear the safety step tried to close.",
+      "recommendation": "Explain the gap inline (“10 of 15 in Smart View · 5 remain in Inbox / uncategorized”) and link uncertain or out-of-scope items so the never-hides commitment stays visible in the product, not only in setup.",
+      "region": {
+        "x_pct": 62,
+        "y_pct": 4,
+        "w_pct": 34,
+        "h_pct": 8
+      }
+    },
+    {
+      "id": "smart-no-automation-level-status",
+      "screenshot_id": "07-smart-view",
+      "sub_task": "Refine your AI assistant",
+      "title": "Current assistance level is invisible on Smart View",
+      "heuristics": [
+        "Nielsen #1 (Visibility of system status)",
+        "Shneiderman (Support internal locus of control)",
+        "Nielsen #3 (User control and freedom)"
+      ],
+      "severity": 3,
+      "what_we_see": "Smart View shows filter tiles and Workflow settings, but nowhere displays the active assistance level (Recommend only vs assist with routine admin vs org workflows).",
+      "why_it_matters": "Refinement succeeds when clinicians know they can raise or lower automation anytime and see what is active now. Without a status cue, Workflow settings feels like opaque config rather than a safe dial.",
+      "recommendation": "Surface a persistent chip near Workflow settings — e.g. “Assistance: Recommend only · Change” — that opens the automation step directly.",
+      "region": {
+        "x_pct": 78,
+        "y_pct": 18,
+        "w_pct": 18,
+        "h_pct": 12
+      }
+    },
+    {
+      "id": "setup-muted-meta-text-too-small",
+      "screenshot_id": "02-setup-about",
+      "sub_task": "Configure AI around your workflow",
+      "title": "Setup chrome uses undersized muted text throughout",
+      "heuristics": [
+        "A11Y.1 (WCAG 1.4.3 Contrast Minimum)",
+        "A11Y.3 (Visual hierarchy)",
+        "Krug (Don't make me think)"
+      ],
+      "severity": 3,
+      "what_we_see": "WORKFLOW SETUP, Step n of 6 · …, supporting descriptions, and Back rely on small muted-foreground type on white across welcome, about, automation, and safety.",
+      "why_it_matters": "Orientation text tells clinicians where they are while teaching the assistant. If step labels and trust copy are hard to read, customization feels fragile instead of deliberate.",
+      "recommendation": "Set a floor of 14px for instructional/meta UI text, darken muted tokens used for essential orientation, and reserve text-xs only for optional captions.",
+      "region": {
+        "x_pct": 18,
+        "y_pct": 6,
+        "w_pct": 64,
+        "h_pct": 14
+      }
+    },
+    {
+      "id": "setup-priority-controls-tiny",
+      "screenshot_id": "04-setup-priorities",
+      "sub_task": "Configure AI around your workflow",
+      "title": "Priority Up/Down controls are tiny and low-contrast",
+      "heuristics": [
+        "A11Y.2 (Target size)",
+        "A11Y.1 (Contrast)",
+        "Fitts's Law"
+      ],
+      "severity": 3,
+      "what_we_see": "Each priority row uses small grey Up / Down text buttons plus a drag handle. Helper copy Drag to reorder is text-xs muted grey. Always marked urgent sits below as a separate guardrail list.",
+      "why_it_matters": "Priority order is a core trust control — it defines what the assistant surfaces first. Tiny targets make that control feel secondary and harder to adjust when refining later.",
+      "recommendation": "Replace Up/Down text with ≥44px icon buttons, darken labels, and make the entire row the drag affordance with visible focus rings.",
+      "region": {
+        "x_pct": 70,
+        "y_pct": 28,
+        "w_pct": 18,
+        "h_pct": 40
+      }
+    },
+    {
+      "id": "smart-card-action-overload",
+      "screenshot_id": "07-smart-view",
+      "sub_task": "Experience Smart View",
+      "title": "Each message card presents too many concurrent actions",
+      "heuristics": [
+        "Hick's Law",
+        "Miller's Law",
+        "Gerhardt-Powals (Limit data density)"
+      ],
+      "severity": 3,
+      "what_we_see": "A single urgent card exposes View thread, View chart, two primary-looking CTAs (Page on-call + Set soonest appointment), Reply message disclosure, patient text, and AI recommendation before the clinician can clear the item.",
+      "why_it_matters": "Smart View should reduce cognitive burden. Dual competing primaries recreate inbox overload inside the “assisted” view and weaken the sense that the assistant narrowed the work.",
+      "recommendation": "One primary CTA per card; demote the second action to overflow. Keep View chart as an icon with an accessible name, and collapse Reply behind the primary path.",
+      "region": {
+        "x_pct": 5,
+        "y_pct": 48,
+        "w_pct": 44,
+        "h_pct": 42
+      }
+    },
+    {
+      "id": "smart-secondary-text-a11y",
+      "screenshot_id": "07-smart-view",
+      "sub_task": "Experience Smart View",
+      "title": "Card metadata and labels are too small and low contrast",
+      "heuristics": [
+        "A11Y.1 (WCAG 1.4.3 Contrast Minimum)",
+        "A11Y.3 (Visual hierarchy)"
+      ],
+      "severity": 3,
+      "what_we_see": "FROM PATIENT / SUMMARIZED FROM PATIENT, ages (46M), timestamps (8m ago), filter subtext (Respond within 24…), and Reply message use text-xs muted grey on white/light surfaces.",
+      "why_it_matters": "These strings carry trust-critical context: source (patient vs summary), age of the alert, and response expectation. If unreadable, clinicians cannot verify the assistant’s framing.",
+      "recommendation": "Raise metadata to ≥14px and darken to ≥4.5:1 contrast. Stop truncating filter SLA subtext; wrap or abbreviate intentionally (24h response).",
+      "region": {
+        "x_pct": 8,
+        "y_pct": 58,
+        "w_pct": 40,
+        "h_pct": 10
+      }
+    },
+    {
+      "id": "inbox-open-breaks-remains-as-is-promise",
+      "screenshot_id": "10-inbox",
+      "sub_task": "Experience Smart View",
+      "title": "Disabled Inbox Open buttons break the “inbox remains as is” promise",
+      "heuristics": [
+        "Nielsen #3 (User control and freedom)",
+        "TRUST.1 (Clear system status)",
+        "Nielsen #9 (Help users recognize, diagnose, and recover from errors)"
+      ],
+      "severity": 3,
+      "what_we_see": "Welcome promised Your inbox remains as is, one click away. Inbox lists familiar rows, but every Open control is disabled. Subcopy only says Open Smart View for assisted routing.",
+      "why_it_matters": "Control and trust depend on a real escape hatch back to the familiar portal. A dead Open control makes the safety claim feel untrue the first time clinicians test it.",
+      "recommendation": "Enable Open to a read-only thread preview, or replace it with View in Smart View that works. If demo-limited, label the control Demo: open in Smart View.",
+      "region": {
+        "x_pct": 82,
+        "y_pct": 28,
+        "w_pct": 12,
+        "h_pct": 50
+      }
+    },
+    {
+      "id": "journey-setup-state-not-persisted",
+      "screenshot_id": "07-smart-view",
+      "sub_task": "Refine your AI assistant",
+      "title": "Workflow preferences reset on full page reload",
+      "heuristics": [
+        "Nielsen #3 (User control and freedom)",
+        "Jakob's Law",
+        "Shneiderman (Permit easy reversal of actions)"
+      ],
+      "severity": 3,
+      "what_we_see": "Completing setup reaches Smart View in-session, but a hard navigation/remount returns the user to Welcome. Preferences appear session-only even though Workflow settings exists for refinement.",
+      "why_it_matters": "Safe experimentation requires that raising or lowering automation sticks. Losing prefs on refresh makes refinement feel risky and undermines “change anytime.”",
+      "recommendation": "Persist completed prefs (localStorage or account) while optionally resetting handled-message demo state on refresh. Gate /setup only when prefs are missing.",
+      "region": {
+        "x_pct": 78,
+        "y_pct": 18,
+        "w_pct": 18,
+        "h_pct": 12
+      }
+    },
+    {
+      "id": "workflow-settings-label-obscures-refinement",
+      "screenshot_id": "08-smart-view-full",
+      "sub_task": "Refine your AI assistant",
+      "title": "Workflow settings doesn’t signal safe refinement of the assistant",
+      "heuristics": [
+        "Plain language (content design)",
+        "Nielsen #2 (Match between system and the real world)",
+        "First-time-user (clear path forward)"
+      ],
+      "severity": 2,
+      "what_we_see": "The only mid-journey entry to change guardrails/automation is a button labeled Workflow settings with a slider icon, sitting beside filter tiles.",
+      "why_it_matters": "Task success is feeling safe to experiment with automation levels. “Workflow settings” sounds like admin config, not “adjust how much the assistant does for me.”",
+      "recommendation": "Rename to Adjust assistant or Your workflow with the active mode in the label, and open on the automation step when refinement is the intent.",
+      "region": {
+        "x_pct": 78,
+        "y_pct": 18,
+        "w_pct": 18,
+        "h_pct": 12
+      }
+    },
+    {
+      "id": "safety-checkbox-without-personal-summary",
+      "screenshot_id": "06-setup-safety",
+      "sub_task": "Configure AI around your workflow",
+      "title": "Readiness checkbox confirms promises, not this clinician’s workflow",
+      "heuristics": [
+        "Voice and tone fit the moment (content design)",
+        "Nielsen #5 (Error prevention)",
+        "Fogg (Ability)"
+      ],
+      "severity": 2,
+      "what_we_see": "Continue to Smart View stays gated behind I’ve read these commitments and I’m ready to continue with this workflow, while the card only lists product-wide promises.",
+      "why_it_matters": "A click-through on generic promises can feel like liability theater instead of informed consent about how their specific assistant will behave.",
+      "recommendation": "Pair the checkbox with a personal workflow summary above it, or change the label to confirm both: “I’ve reviewed how Smart View will help me and these commitments.”",
+      "region": {
+        "x_pct": 18,
+        "y_pct": 72,
+        "w_pct": 64,
+        "h_pct": 10
+      }
+    },
+    {
+      "id": "inbox-small-snippet-contrast",
+      "screenshot_id": "10-inbox",
+      "sub_task": "Experience Smart View",
+      "title": "Inbox snippets and timestamps are hard to read",
+      "heuristics": [
+        "A11Y.1 (WCAG 1.4.3 Contrast Minimum)",
+        "A11Y.3 (Visual hierarchy)"
+      ],
+      "severity": 2,
+      "what_we_see": "Message previews and relative times use small light-grey text; many snippets truncate mid-word.",
+      "why_it_matters": "Inbox is the control surface clinicians use to verify the assistant didn’t miss or hide work. Illegible previews make that audit harder.",
+      "recommendation": "Increase snippet/timestamp size and contrast; truncate on word boundaries; show 2 lines for clinical subjects.",
+      "region": {
+        "x_pct": 8,
+        "y_pct": 30,
+        "w_pct": 70,
+        "h_pct": 12
+      }
+    }
+  ]
+}

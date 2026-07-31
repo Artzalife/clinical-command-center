@@ -11,9 +11,13 @@ import {
   PHYSICIAN_DEFAULTS,
   PRIORITY_ITEMS,
   SAFETY_COMMITMENTS,
+  SETUP_STEPS,
   SITUATION_QUESTIONS,
+  formatPrefsSummary,
+  priorityLabel,
   type AutomationMode,
   type ClinicianRole,
+  type PriorityItemId,
   type SituationAction,
 } from "@/lib/workflow-setup"
 import { cn } from "@/lib/utils"
@@ -26,6 +30,7 @@ export function WorkflowSetupWizard() {
     stepId,
     stepIndex,
     setDraft,
+    setStepIndex,
     goNext,
     goBack,
     completeSetup,
@@ -33,6 +38,8 @@ export function WorkflowSetupWizard() {
   const [customRole, setCustomRole] = useState("")
   const [useCustomRole, setUseCustomRole] = useState(false)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [addingFocus, setAddingFocus] = useState(false)
+  const [newFocusLabel, setNewFocusLabel] = useState("")
   const [addingUrgent, setAddingUrgent] = useState(false)
   const [newUrgentLabel, setNewUrgentLabel] = useState("")
 
@@ -239,6 +246,7 @@ export function WorkflowSetupWizard() {
 
   if (stepId === "priorities") {
     const order = draft.priorityOrder
+    const hiddenCatalog = PRIORITY_ITEMS.filter((item) => !order.includes(item.id))
 
     function moveItem(from: number, to: number) {
       if (to < 0 || to >= order.length || from === to) return
@@ -248,182 +256,297 @@ export function WorkflowSetupWizard() {
       setDraft((prev) => ({ ...prev, priorityOrder: next }))
     }
 
+    function hideItem(id: string) {
+      if (order.length <= 1) return
+      setDraft((prev) => ({
+        ...prev,
+        priorityOrder: prev.priorityOrder.filter((item) => item !== id),
+      }))
+    }
+
+    function addCatalogItem(id: PriorityItemId) {
+      if (order.includes(id)) return
+      setDraft((prev) => ({
+        ...prev,
+        priorityOrder: [...prev.priorityOrder, id],
+      }))
+      setAddingFocus(false)
+      setNewFocusLabel("")
+    }
+
+    function addCustomFocus(label: string) {
+      const trimmed = label.trim()
+      if (!trimmed) return
+      if (order.includes(trimmed) || PRIORITY_ITEMS.some((item) => item.label === trimmed)) {
+        return
+      }
+      setDraft((prev) => ({
+        ...prev,
+        priorityOrder: [...prev.priorityOrder, trimmed],
+      }))
+      setNewFocusLabel("")
+      setAddingFocus(false)
+    }
+
     return (
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
         title="What should Smart View help you focus on first?"
-        description="We'll organize your day around these priorities. You can change them anytime."
+        description="Reorder, hide, or add focus areas. You can change them anytime."
         onBack={goBack}
         onContinue={goNext}
       >
         <div className="overflow-hidden rounded-lg border border-border bg-card">
           {order.map((id, index) => {
-            const label =
-              PRIORITY_ITEMS.find((item) => item.id === id)?.label ?? id
+            const label = priorityLabel(id)
+            const isUrgentClinical = id === "urgent-clinical"
             return (
-              <div
-                key={id}
-                draggable
-                onDragStart={() => setDragIndex(index)}
-                onDragOver={(e) => {
-                  e.preventDefault()
-                }}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  if (dragIndex === null) return
-                  moveItem(dragIndex, index)
-                  setDragIndex(null)
-                }}
-                onDragEnd={() => setDragIndex(null)}
-                className={cn(
-                  "flex items-center gap-3 border-b border-border px-3 py-3 last:border-b-0",
-                  dragIndex === index && "bg-muted/50",
-                )}
-              >
-                <span
-                  className="cursor-grab text-muted-foreground active:cursor-grabbing"
-                  aria-hidden="true"
+              <div key={id} className="border-b border-border last:border-b-0">
+                <div
+                  draggable
+                  onDragStart={() => setDragIndex(index)}
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    if (dragIndex === null) return
+                    moveItem(dragIndex, index)
+                    setDragIndex(null)
+                  }}
+                  onDragEnd={() => setDragIndex(null)}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-3",
+                    dragIndex === index && "bg-muted/50",
+                  )}
                 >
-                  <GripVertical className="size-4" />
-                </span>
-                <span className="flex-1 text-sm font-medium text-foreground">
-                  {label}
-                </span>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    aria-label={`Move ${label} up`}
-                    disabled={index === 0}
-                    onClick={() => moveItem(index, index - 1)}
-                    className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+                  <span
+                    className="cursor-grab text-foreground/55 active:cursor-grabbing"
+                    aria-hidden="true"
                   >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Move ${label} down`}
-                    disabled={index === order.length - 1}
-                    onClick={() => moveItem(index, index + 1)}
-                    className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
-                  >
-                    Down
-                  </button>
+                    <GripVertical className="size-4" />
+                  </span>
+                  <span className="flex-1 text-sm font-medium text-foreground">{label}</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Move ${label} up`}
+                      disabled={index === 0}
+                      onClick={() => moveItem(index, index - 1)}
+                      className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                    >
+                      Up
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Move ${label} down`}
+                      disabled={index === order.length - 1}
+                      onClick={() => moveItem(index, index + 1)}
+                      className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                    >
+                      Down
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Hide ${label}`}
+                      disabled={order.length <= 1}
+                      onClick={() => hideItem(id)}
+                      className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                    >
+                      Hide
+                    </button>
+                  </div>
                 </div>
+
+                {isUrgentClinical ? (
+                  <div className="px-3 pb-3 pt-0">
+                    <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+                      {ATTENTION_SIGNALS.map((signal) => (
+                        <label
+                          key={signal.id}
+                          className="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground hover:bg-muted/40"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={draft.alwaysAttention[signal.id]}
+                            onChange={(e) =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                alwaysAttention: {
+                                  ...prev.alwaysAttention,
+                                  [signal.id]: e.target.checked,
+                                },
+                              }))
+                            }
+                            className="size-4 rounded border-border"
+                          />
+                          {signal.label}
+                        </label>
+                      ))}
+                      {draft.customUrgentLabels.map((urgentLabel) => (
+                        <label
+                          key={urgentLabel}
+                          className="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground hover:bg-muted/40"
+                        >
+                          <input
+                            type="checkbox"
+                            checked
+                            onChange={() =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                customUrgentLabels: prev.customUrgentLabels.filter(
+                                  (item) => item !== urgentLabel,
+                                ),
+                              }))
+                            }
+                            className="size-4 rounded border-border"
+                          />
+                          {urgentLabel}
+                        </label>
+                      ))}
+                    </div>
+
+                    {addingUrgent ? (
+                      <div className="mt-2 flex gap-2 px-2">
+                        <input
+                          type="text"
+                          value={newUrgentLabel}
+                          onChange={(e) => setNewUrgentLabel(e.target.value)}
+                          placeholder="Add a clinical concern…"
+                          className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault()
+                              const trimmed = newUrgentLabel.trim()
+                              if (!trimmed) return
+                              setDraft((prev) => ({
+                                ...prev,
+                                customUrgentLabels: prev.customUrgentLabels.includes(
+                                  trimmed,
+                                )
+                                  ? prev.customUrgentLabels
+                                  : [...prev.customUrgentLabels, trimmed],
+                              }))
+                              setNewUrgentLabel("")
+                              setAddingUrgent(false)
+                            }
+                            if (e.key === "Escape") {
+                              setNewUrgentLabel("")
+                              setAddingUrgent(false)
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const trimmed = newUrgentLabel.trim()
+                            if (trimmed) {
+                              setDraft((prev) => ({
+                                ...prev,
+                                customUrgentLabels: prev.customUrgentLabels.includes(
+                                  trimmed,
+                                )
+                                  ? prev.customUrgentLabels
+                                  : [...prev.customUrgentLabels, trimmed],
+                              }))
+                            }
+                            setNewUrgentLabel("")
+                            setAddingUrgent(false)
+                          }}
+                          className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAddingUrgent(true)}
+                        className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
+                      >
+                        <Plus className="size-4" aria-hidden="true" />
+                        Add clinical concern
+                      </button>
+                    )}
+                  </div>
+                ) : null}
               </div>
             )
           })}
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">Drag to reorder</p>
 
-        <div className="mt-8">
-          <p className="text-sm font-medium text-foreground">Always marked urgent</p>
-          <div className="mt-3 rounded-lg border border-border bg-card p-3">
-            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-              {ATTENTION_SIGNALS.map((signal) => (
-                <label
-                  key={signal.id}
-                  className="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground hover:bg-muted/40"
-                >
-                  <input
-                    type="checkbox"
-                    checked={draft.alwaysAttention[signal.id]}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        alwaysAttention: {
-                          ...prev.alwaysAttention,
-                          [signal.id]: e.target.checked,
-                        },
-                      }))
-                    }
-                    className="size-4 rounded border-border"
-                  />
-                  {signal.label}
-                </label>
-              ))}
-              {draft.customUrgentLabels.map((label) => (
-                <label
-                  key={label}
-                  className="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground hover:bg-muted/40"
-                >
-                  <input
-                    type="checkbox"
-                    checked
-                    onChange={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        customUrgentLabels: prev.customUrgentLabels.filter(
-                          (item) => item !== label,
-                        ),
-                      }))
-                    }
-                    className="size-4 rounded border-border"
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-
-            {addingUrgent ? (
-              <div className="mt-2 flex gap-2 px-2">
+        <div className="mt-3">
+          {addingFocus ? (
+            <div className="rounded-lg border border-border bg-card p-3">
+              {hiddenCatalog.length > 0 ? (
+                <div className="space-y-1">
+                  <p className="px-1 text-sm font-medium text-foreground">
+                    Add a focus area
+                  </p>
+                  {hiddenCatalog.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => addCatalogItem(item.id)}
+                      className="flex w-full items-center rounded-md px-2 py-2 text-left text-sm text-foreground hover:bg-muted"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="px-1 text-sm text-foreground/75">
+                  All suggested focus areas are already shown.
+                </p>
+              )}
+              <div className="mt-2 flex gap-2 border-t border-border px-1 pt-3">
                 <input
                   type="text"
-                  value={newUrgentLabel}
-                  onChange={(e) => setNewUrgentLabel(e.target.value)}
-                  placeholder="Add an urgent signal…"
+                  value={newFocusLabel}
+                  onChange={(e) => setNewFocusLabel(e.target.value)}
+                  placeholder="Or type a custom focus area…"
                   className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault()
-                      const trimmed = newUrgentLabel.trim()
-                      if (!trimmed) return
-                      setDraft((prev) => ({
-                        ...prev,
-                        customUrgentLabels: prev.customUrgentLabels.includes(trimmed)
-                          ? prev.customUrgentLabels
-                          : [...prev.customUrgentLabels, trimmed],
-                      }))
-                      setNewUrgentLabel("")
-                      setAddingUrgent(false)
+                      addCustomFocus(newFocusLabel)
                     }
                     if (e.key === "Escape") {
-                      setNewUrgentLabel("")
-                      setAddingUrgent(false)
+                      setNewFocusLabel("")
+                      setAddingFocus(false)
                     }
                   }}
                 />
                 <button
                   type="button"
-                  onClick={() => {
-                    const trimmed = newUrgentLabel.trim()
-                    if (trimmed) {
-                      setDraft((prev) => ({
-                        ...prev,
-                        customUrgentLabels: prev.customUrgentLabels.includes(trimmed)
-                          ? prev.customUrgentLabels
-                          : [...prev.customUrgentLabels, trimmed],
-                      }))
-                    }
-                    setNewUrgentLabel("")
-                    setAddingUrgent(false)
-                  }}
+                  onClick={() => addCustomFocus(newFocusLabel)}
                   className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
                 >
                   Add
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewFocusLabel("")
+                    setAddingFocus(false)
+                  }}
+                  className="rounded-md px-3 py-2 text-sm font-medium text-foreground/80 hover:bg-muted"
+                >
+                  Cancel
+                </button>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAddingUrgent(true)}
-                className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
-              >
-                <Plus className="size-4" aria-hidden="true" />
-                add more
-              </button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAddingFocus(true)}
+              className="inline-flex items-center gap-1.5 rounded-md px-1 py-2 text-sm font-medium text-primary hover:bg-primary/5"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Add focus area
+            </button>
+          )}
         </div>
       </SetupShell>
     )
@@ -506,6 +629,42 @@ export function WorkflowSetupWizard() {
         router.push("/")
       }}
     >
+      <div className="mb-6 space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">
+            Here&apos;s how we&apos;ll help you
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Based on what you taught us. Edit anything before continuing.
+          </p>
+        </div>
+        <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+          {formatPrefsSummary(draft).map((section) => (
+            <div key={section.id} className="space-y-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {section.title}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setStepIndex(SETUP_STEPS.indexOf(section.id))}
+                  className="text-xs font-medium text-primary hover:text-primary/80"
+                >
+                  Edit
+                </button>
+              </div>
+              <ul className="space-y-1">
+                {section.lines.map((line) => (
+                  <li key={line} className="text-sm leading-snug text-foreground">
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <ul className="space-y-3 rounded-lg border border-border bg-card p-5">
         {SAFETY_COMMITMENTS.map((item) => (
           <li key={item} className="flex gap-2 text-sm text-foreground">
@@ -524,7 +683,8 @@ export function WorkflowSetupWizard() {
           className="mt-0.5 size-4 rounded border-border"
         />
         <span>
-          I&apos;ve read these commitments and I&apos;m ready to continue with this workflow.
+          I&apos;ve reviewed how Smart View will help me and these commitments, and I&apos;m
+          ready to continue.
         </span>
       </label>
     </SetupShell>

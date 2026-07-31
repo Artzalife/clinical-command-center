@@ -71,6 +71,7 @@ export function MessageCard({
   onReviewChart,
 }: MessageCardProps) {
   const isAttention = message.category === "needs-attention"
+  const isUncategorized = message.category === "uncategorized"
   const showReply = message.showReply !== false
   const [draftOpen, setDraftOpen] = useState(false)
   const [draft, setDraft] = useState(message.draftReply)
@@ -111,6 +112,10 @@ export function MessageCard({
             <span className="inline-flex items-center gap-1 text-[#B42318]">
               <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
               {message.urgencyLabel ?? "Urgent"}
+            </span>
+          ) : isUncategorized ? (
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-foreground/80">
+              Uncategorized
             </span>
           ) : (
             <span />

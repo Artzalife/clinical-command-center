@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react"
 import {
   AlertTriangle,
   CalendarPlus,
+  CircleDashed,
   ClipboardList,
   MessageCircleQuestion,
   Pill,
@@ -15,6 +16,7 @@ export type CategoryId =
   | "route-to-visit"
   | "needs-clarification"
   | "routed"
+  | "uncategorized"
 
 export type CategoryTone =
   | "attention"
@@ -23,6 +25,7 @@ export type CategoryTone =
   | "visit"
   | "clarification"
   | "routed"
+  | "uncategorized"
 
 export type CategoryConfig = {
   id: CategoryId
@@ -75,7 +78,19 @@ export const CATEGORIES: CategoryConfig[] = [
     tone: "routed",
     icon: Users,
   },
+  {
+    id: "uncategorized",
+    label: "Uncategorized",
+    description: "Outside current Smart View training — still visible",
+    tone: "uncategorized",
+    icon: CircleDashed,
+  },
 ]
+
+/** Categories clinicians can assign into (excludes uncategorized). */
+export const ASSIGNABLE_CATEGORIES: CategoryConfig[] = CATEGORIES.filter(
+  (category) => category.id !== "uncategorized",
+)
 
 export function getCategory(id: CategoryId): CategoryConfig {
   return CATEGORIES.find((category) => category.id === id) ?? CATEGORIES[0]
@@ -84,8 +99,10 @@ export function getCategory(id: CategoryId): CategoryConfig {
 /** Top-level inbox buckets — stages nest under these for scanning. */
 export type BucketId =
   | "clinical-attention"
+  | "clinical-review"
   | "refill-requests"
   | "auto-routed"
+  | "uncategorized"
 
 export type BucketConfig = {
   id: BucketId
@@ -101,10 +118,18 @@ export const BUCKETS: BucketConfig[] = [
   {
     id: "clinical-attention",
     label: "Clinical attention",
-    description: "Urgent clinical work and items needing your review",
+    description: "Urgent clinical work requiring action now",
     tone: "attention",
     icon: AlertTriangle,
-    stageIds: ["needs-attention", "needs-review", "needs-clarification"],
+    stageIds: ["needs-attention"],
+  },
+  {
+    id: "clinical-review",
+    label: "Needs your review",
+    description: "Non-urgent clinical follow-ups and clarifications",
+    tone: "review",
+    icon: ClipboardList,
+    stageIds: ["needs-review", "needs-clarification"],
   },
   {
     id: "refill-requests",
@@ -124,11 +149,23 @@ export const BUCKETS: BucketConfig[] = [
   },
 ]
 
+/** Secondary bucket — muted in filters, last in the full Smart View list. */
+export const UNCATEGORIZED_BUCKET: BucketConfig = {
+  id: "uncategorized",
+  label: "Uncategorized",
+  description: "Not yet matched to your trained workflow",
+  tone: "uncategorized",
+  icon: CircleDashed,
+  stageIds: ["uncategorized"],
+}
+
 export function getBucket(id: BucketId): BucketConfig {
+  if (id === "uncategorized") return UNCATEGORIZED_BUCKET
   return BUCKETS.find((bucket) => bucket.id === id) ?? BUCKETS[0]
 }
 
 export function getBucketForCategory(categoryId: CategoryId): BucketConfig {
+  if (categoryId === "uncategorized") return UNCATEGORIZED_BUCKET
   return (
     BUCKETS.find((bucket) => bucket.stageIds.includes(categoryId)) ?? BUCKETS[0]
   )
@@ -603,3 +640,210 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     showReply: true,
   },
 ]
+
+/** Portal messages outside current Smart View training (still visible, never hidden). */
+export const UNCATEGORIZED_MESSAGES: TriageMessage[] = [
+  {
+    id: "uncat-billing",
+    patient: {
+      name: "Angela Morris",
+      age: 54,
+      sex: "F",
+      mrn: "MRN 44102",
+      initials: "AM",
+      summary: "Hypertension. Recent office visit for BP follow-up.",
+      meds: ["Lisinopril 10mg daily"],
+      recentVitals: "BP 138/84 last visit",
+    },
+    receivedAt: "29 min ago",
+    channel: "Portal",
+    subject: "Concerns after my last appointment",
+    preview: "I felt dismissed during my visit and want to talk about the bill.",
+    category: "uncategorized",
+    confidence: 0.42,
+    uncertain: true,
+    reasoning: ["Mixed billing and visit feedback", "No trained routing match"],
+    recommendation:
+      "This message mixes billing and visit experience — left uncategorized until you assign a path.",
+    draftReply:
+      "Hi Angela — thank you for writing. We want to make sure your visit concerns and billing questions are handled by the right teams. Could you confirm whether you’d like us to start with the bill, the visit experience, or both?",
+    bodySource: "patient",
+    primaryAction: {
+      id: "recategorize",
+      label: "Categorize",
+      icon: "flag",
+    },
+    secondaryAction: {
+      id: "request-details",
+      label: "Request more details",
+      icon: "message-question",
+      variant: "outline",
+    },
+    showReply: true,
+    guardrailNote: "Outside current Smart View training — still visible here",
+  },
+  {
+    id: "uncat-records",
+    patient: {
+      name: "Priya Nair",
+      age: 41,
+      sex: "F",
+      mrn: "MRN 52017",
+      initials: "PN",
+      summary: "Migraine follow-up. No acute concerns documented.",
+      meds: ["Sumatriptan as needed"],
+      recentVitals: "Last visit 3 months ago",
+    },
+    receivedAt: "1 hr ago",
+    channel: "Portal",
+    subject: "Copy of my records",
+    preview: "Please send my records to my new specialist.",
+    category: "uncategorized",
+    confidence: 0.38,
+    uncertain: true,
+    reasoning: ["Records release request", "No trained clinical category"],
+    recommendation:
+      "Records requests are outside your current Smart View training — assign a category or route when ready.",
+    draftReply:
+      "Hi Priya — we can help with a records request. Please confirm the specialist’s name and fax/secure email so our records team can complete the release.",
+    bodySource: "patient",
+    primaryAction: {
+      id: "recategorize",
+      label: "Categorize",
+      icon: "flag",
+    },
+    secondaryAction: {
+      id: "request-details",
+      label: "Request destination",
+      icon: "message-question",
+      variant: "outline",
+    },
+    showReply: true,
+    guardrailNote: "Outside current Smart View training — still visible here",
+  },
+  {
+    id: "uncat-insurance",
+    patient: {
+      name: "Thomas Reed",
+      age: 63,
+      sex: "M",
+      mrn: "MRN 39844",
+      initials: "TR",
+      summary: "Type 2 diabetes. Stable on current regimen.",
+      meds: ["Metformin 1000mg BID"],
+      recentVitals: "A1c 7.1 last labs",
+    },
+    receivedAt: "2 hr ago",
+    channel: "Portal",
+    subject: "Insurance prior auth form",
+    preview: "My insurer needs a prior authorization form signed.",
+    category: "uncategorized",
+    confidence: 0.4,
+    uncertain: true,
+    reasoning: ["Insurance paperwork", "No trained routing match"],
+    recommendation:
+      "Prior-auth paperwork sits outside trained clinical buckets until you categorize it.",
+    draftReply:
+      "Hi Thomas — thanks for sending this. If you can attach the insurer form or share the medication/service needing authorization, we’ll route it to the right team.",
+    bodySource: "patient",
+    primaryAction: {
+      id: "recategorize",
+      label: "Categorize",
+      icon: "flag",
+    },
+    secondaryAction: {
+      id: "request-details",
+      label: "Request form details",
+      icon: "message-question",
+      variant: "outline",
+    },
+    showReply: true,
+    guardrailNote: "Outside current Smart View training — still visible here",
+  },
+  {
+    id: "uncat-follow-up",
+    patient: {
+      name: "Elena Vargas",
+      age: 36,
+      sex: "F",
+      mrn: "MRN 55190",
+      initials: "EV",
+      summary: "Annual physical completed last month.",
+      meds: ["None"],
+      recentVitals: "WNL at annual exam",
+    },
+    receivedAt: "5 hr ago",
+    channel: "Portal",
+    subject: "Following up",
+    preview: "Just following up on my earlier message.",
+    category: "uncategorized",
+    confidence: 0.31,
+    uncertain: true,
+    reasoning: ["No clinical content", "Insufficient context"],
+    recommendation:
+      "Too little detail to match a trained workflow — left uncategorized.",
+    draftReply:
+      "Hi Elena — happy to help. Could you remind us what your earlier message was about so we can connect you with the right next step?",
+    bodySource: "patient",
+    primaryAction: {
+      id: "recategorize",
+      label: "Categorize",
+      icon: "flag",
+    },
+    secondaryAction: {
+      id: "request-details",
+      label: "Request more details",
+      icon: "message-question",
+      variant: "outline",
+    },
+    showReply: true,
+    guardrailNote: "Outside current Smart View training — still visible here",
+  },
+  {
+    id: "uncat-pharmacy",
+    patient: {
+      name: "Benjamin Clark",
+      age: 58,
+      sex: "M",
+      mrn: "MRN 47665",
+      initials: "BC",
+      summary: "COPD. On maintenance inhalers.",
+      meds: ["Tiotropium daily", "Albuterol PRN"],
+      recentVitals: "Last visit 2 months ago",
+    },
+    receivedAt: "6 hr ago",
+    channel: "Portal",
+    subject: "Pharmacy transfer",
+    preview: "Please transfer my prescriptions to the CVS on Main St.",
+    category: "uncategorized",
+    confidence: 0.44,
+    uncertain: true,
+    reasoning: ["Pharmacy logistics", "No trained clinical category"],
+    recommendation:
+      "Pharmacy transfers are not in your current trained categories — categorize or route when ready.",
+    draftReply:
+      "Hi Benjamin — we can help with a pharmacy transfer. Please confirm the full pharmacy name, address, and phone so our team can complete the request.",
+    bodySource: "patient",
+    primaryAction: {
+      id: "recategorize",
+      label: "Categorize",
+      icon: "flag",
+    },
+    secondaryAction: {
+      id: "request-details",
+      label: "Request pharmacy details",
+      icon: "message-question",
+      variant: "outline",
+    },
+    showReply: true,
+    guardrailNote: "Outside current Smart View training — still visible here",
+  },
+]
+
+/** Full portal inbox: trained Smart View messages + uncategorized leftovers. */
+export const PORTAL_MESSAGES: TriageMessage[] = [
+  ...INITIAL_MESSAGES,
+  ...UNCATEGORIZED_MESSAGES,
+]
+
+export const TOTAL_INBOX_COUNT = PORTAL_MESSAGES.length

@@ -7,7 +7,7 @@ import {
   Users,
 } from "lucide-react"
 import {
-  INITIAL_MESSAGES,
+  PORTAL_MESSAGES,
   ROUTED_ACK_ACTIONS,
   type BucketConfig,
   type CategoryConfig,
@@ -152,9 +152,15 @@ export const PRIORITY_ITEMS: { id: PriorityItemId; label: string }[] = [
   { id: "medication-requests", label: "Medication requests" },
 ]
 
-export const DEFAULT_PRIORITY_ORDER: PriorityItemId[] = PRIORITY_ITEMS.map(
-  (item) => item.id,
-)
+export const DEFAULT_PRIORITY_ORDER: string[] = PRIORITY_ITEMS.map((item) => item.id)
+
+export function isCatalogPriority(id: string): id is PriorityItemId {
+  return PRIORITY_ITEMS.some((item) => item.id === id)
+}
+
+export function priorityLabel(id: string): string {
+  return PRIORITY_ITEMS.find((item) => item.id === id)?.label ?? id
+}
 
 export type ResponseSla = "24-hours" | "48-hours" | "org-default"
 
@@ -182,7 +188,7 @@ export type WorkflowPrefs = {
   role: ClinicianRole
   situations: Record<SituationId, SituationChoice>
   outcomes: Record<OutcomeId, SituationChoice>
-  priorityOrder: PriorityItemId[]
+  priorityOrder: string[]
   responseSla: ResponseSla
   alwaysAttention: Record<AttentionSignalId, boolean>
   customUrgentLabels: string[]
@@ -278,12 +284,82 @@ export function formatAutomationLabel(mode: AutomationMode): string {
 }
 
 export function formatPriorityLabel(prefs: WorkflowPrefs): string {
-  const top = prefs.priorityOrder[0] ?? "urgent-clinical"
-  return PRIORITY_ITEMS.find((o) => o.id === top)?.label ?? "Urgent clinical concerns"
+  const top = prefs.priorityOrder[0]
+  if (!top) return "Urgent clinical concerns"
+  return priorityLabel(top)
 }
 
 export function primaryPriority(prefs: WorkflowPrefs): PriorityItemId {
-  return prefs.priorityOrder[0] ?? "urgent-clinical"
+  const first = prefs.priorityOrder.find(isCatalogPriority)
+  return first ?? "urgent-clinical"
+}
+
+export type PrefsSummarySectionId =
+  | "about"
+  | "situations"
+  | "priorities"
+  | "automation"
+
+export type PrefsSummarySection = {
+  id: PrefsSummarySectionId
+  title: string
+  lines: string[]
+}
+
+/** Plain-language summary of what the clinician taught the assistant. */
+export function formatPrefsSummary(prefs: WorkflowPrefs): PrefsSummarySection[] {
+  const roleLabel =
+    CLINICIAN_ROLES.find((role) => role.id === prefs.role)?.label ?? prefs.role
+
+  const situationLines = SITUATION_QUESTIONS.map((question) => {
+    const choice = prefs.situations[question.id] ?? PHYSICIAN_DEFAULTS.situations[question.id]
+    const optionLabel =
+      question.options.find((option) => option.id === choice.action)?.label ??
+      actionLabel(choice.action)
+    const note =
+      choice.action === "something-else" && choice.customNote?.trim()
+        ? ` (${choice.customNote.trim()})`
+        : ""
+    return `${question.prompt}: ${optionLabel}${note}`
+  })
+
+  const priorityLines = prefs.priorityOrder.map((id, index) => {
+    return `${index + 1}. ${priorityLabel(id)}`
+  })
+
+  const urgentLabels = [
+    ...ATTENTION_SIGNALS.filter((signal) => prefs.alwaysAttention[signal.id]).map(
+      (signal) => signal.label,
+    ),
+    ...prefs.customUrgentLabels.map((label) => label.trim()).filter(Boolean),
+  ]
+  const urgentLine =
+    urgentLabels.length > 0
+      ? `Always marked urgent: ${urgentLabels.join(", ")}`
+      : "Always marked urgent: none selected"
+
+  return [
+    {
+      id: "about",
+      title: "Role",
+      lines: [roleLabel],
+    },
+    {
+      id: "situations",
+      title: "How you handle common situations",
+      lines: situationLines,
+    },
+    {
+      id: "priorities",
+      title: "Focus order",
+      lines: [...priorityLines, urgentLine],
+    },
+    {
+      id: "automation",
+      title: "Assistance level",
+      lines: [formatAutomationLabel(prefs.automationMode)],
+    },
+  ]
 }
 
 function actionLabel(action: SituationAction): string {
@@ -333,8 +409,7 @@ function slaCountdown(receivedAt: string, prefs: WorkflowPrefs): string {
 function attentionLabels(prefs: WorkflowPrefs): string[] {
   return prefs.priorityOrder
     .slice(0, 3)
-    .map((id) => PRIORITY_ITEMS.find((item) => item.id === id)?.label)
-    .filter((label): label is string => Boolean(label))
+    .map((id) => priorityLabel(id))
 }
 
 export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
@@ -433,7 +508,18 @@ export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
       description: formatSlaLabel(prefs),
       tone: "attention",
       icon: AlertTriangle,
-      stageIds: ["needs-attention", "needs-review", "needs-clarification"],
+      stageIds: ["needs-attention"],
+    },
+    {
+      id: "clinical-review",
+      label: "Needs your review",
+      description:
+        reviewLabel === "Your Review"
+          ? "Non-urgent clinical follow-ups and clarifications"
+          : `Includes ${reviewLabel.toLowerCase()} and clarifications`,
+      tone: "review",
+      icon: ClipboardList,
+      stageIds: ["needs-review", "needs-clarification"],
     },
     {
       id: "refill-requests",
@@ -495,7 +581,7 @@ const MESSAGE_TYPE_BY_ID: Record<
 export function applyPrefsToMessages(
   prefs: WorkflowPrefs,
   taxonomy: OverviewTaxonomy,
-  source: TriageMessage[] = INITIAL_MESSAGES,
+  source: TriageMessage[] = PORTAL_MESSAGES,
 ): TriageMessage[] {
   const refillOutcome = effectiveOutcome(prefs, "routine-refill")
   const medChangeOutcome = effectiveOutcome(prefs, "med-change")
@@ -510,6 +596,14 @@ export function applyPrefsToMessages(
     const next: TriageMessage = {
       ...message,
       slaCountdown: slaCountdown(message.receivedAt, prefs),
+    }
+
+    if (message.category === "uncategorized" || !typeTag) {
+      next.ownerLabel = "Unassigned"
+      next.guardrailNote =
+        next.guardrailNote ??
+        "Outside current Smart View training — still visible here"
+      return next
     }
 
     if (typeTag === "clarification") {

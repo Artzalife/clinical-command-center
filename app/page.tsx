@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Sparkles, X } from "lucide-react"
 import {
+  TOTAL_INBOX_COUNT,
+  UNCATEGORIZED_BUCKET,
   type BucketId,
   type CategoryId,
   type TriageMessage,
@@ -59,17 +61,31 @@ export default function Page() {
       "route-to-visit": 0,
       "needs-clarification": 0,
       routed: 0,
+      uncategorized: 0,
     }
     for (const m of pendingMessages) base[m.category] += 1
     return base
   }, [pendingMessages])
 
+  const uncategorizedCount = counts.uncategorized
+
   const visibleBuckets = useMemo(() => {
     if (!taxonomy) return []
-    return activeFilter
-      ? taxonomy.buckets.filter((bucket) => bucket.id === activeFilter)
-      : taxonomy.buckets
+    if (activeFilter === "uncategorized") return []
+    if (activeFilter) {
+      return taxonomy.buckets.filter((bucket) => bucket.id === activeFilter)
+    }
+    return taxonomy.buckets
   }, [taxonomy, activeFilter])
+
+  const uncategorizedMessages = useMemo(
+    () => messages.filter((m) => m.category === "uncategorized"),
+    [messages],
+  )
+
+  const showUncategorized =
+    activeFilter === "uncategorized" ||
+    (activeFilter === null && uncategorizedMessages.length > 0)
 
   function handleApprove(id: string, resolvedVia: string) {
     const message = messages.find((m) => m.id === id)
@@ -84,7 +100,18 @@ export default function Page() {
   function handleConfirmRecategorize(id: string, next: CategoryId, remember: boolean) {
     setMessages((prev) =>
       prev.map((m) =>
-        m.id === id ? { ...m, category: next, uncertain: false, confidence: Math.max(m.confidence, 0.9) } : m,
+        m.id === id
+          ? {
+              ...m,
+              category: next,
+              uncertain: false,
+              confidence: Math.max(m.confidence, 0.9),
+              guardrailNote:
+                next === "uncategorized"
+                  ? "Outside current Smart View training — still visible here"
+                  : undefined,
+            }
+          : m,
       ),
     )
     const patient = messages.find((m) => m.id === id)?.patient.name
@@ -110,7 +137,7 @@ export default function Page() {
             physicianName="Dr. Amara Chen"
             activeNav="overview"
             overviewCount={pendingMessages.length}
-            inboxCount={15}
+            inboxCount={TOTAL_INBOX_COUNT}
           />
 
           <ExecutiveSummary
@@ -118,6 +145,7 @@ export default function Page() {
             counts={counts}
             activeFilter={activeFilter}
             onSelect={setActiveFilter}
+            uncategorizedCount={uncategorizedCount}
           />
 
           <div className="mx-auto max-w-[1400px] px-8 pt-5">
@@ -135,6 +163,19 @@ export default function Page() {
                   onReviewChart={setChartMessage}
                 />
               ))}
+
+              {showUncategorized ? (
+                <BucketSection
+                  bucket={UNCATEGORIZED_BUCKET}
+                  messages={uncategorizedMessages}
+                  approvedIds={approvedIds}
+                  showHeader={activeFilter !== "uncategorized"}
+                  onApprove={handleApprove}
+                  onEdit={handleEdit}
+                  onRecategorize={setRecatMessage}
+                  onReviewChart={setChartMessage}
+                />
+              ) : null}
             </div>
           </div>
 

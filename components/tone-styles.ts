@@ -80,4 +80,16 @@ export const TONE_STYLES: Record<CategoryTone, ToneStyle> = {
     chipActive: "ring-2 ring-routed/40",
     filterActive: "border-2 border-routed bg-card",
   },
+  /** Neutral / non-priority — grey chrome with AA-friendly contrast on white. */
+  uncategorized: {
+    dot: "bg-foreground/45",
+    iconWrap: "bg-muted text-foreground",
+    softBg: "bg-muted",
+    softBorder: "border-border",
+    text: "text-foreground",
+    accentBar: "bg-foreground/35",
+    chip: "bg-muted text-foreground border-border",
+    chipActive: "ring-2 ring-foreground/25",
+    filterActive: "border-2 border-foreground/50 bg-card",
+  },
 }

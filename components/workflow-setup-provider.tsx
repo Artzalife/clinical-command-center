@@ -48,7 +48,7 @@ export function WorkflowSetupProvider({ children }: { children: ReactNode }) {
           situations: { ...PHYSICIAN_DEFAULTS.situations, ...next.situations },
           outcomes: { ...PHYSICIAN_DEFAULTS.outcomes, ...next.outcomes },
           priorityOrder:
-            next.priorityOrder?.length === PHYSICIAN_DEFAULTS.priorityOrder.length
+            next.priorityOrder && next.priorityOrder.length > 0
               ? next.priorityOrder
               : PHYSICIAN_DEFAULTS.priorityOrder,
           alwaysAttention: {

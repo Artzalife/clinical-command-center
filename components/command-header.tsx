@@ -22,7 +22,7 @@ function formatToday(): string {
 export function CommandHeader({
   physicianName,
   activeNav = "overview",
-  overviewCount = 10,
+  overviewCount = 15,
   inboxCount = 15,
 }: CommandHeaderProps) {
   return (
@@ -35,7 +35,7 @@ export function CommandHeader({
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-foreground">
               <Link href="/" className="transition-colors hover:text-primary">
-                Smartbox AI
+                Smartbox MD
               </Link>
             </h1>
             <p className="text-sm text-muted-foreground">
