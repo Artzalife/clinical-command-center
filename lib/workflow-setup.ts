@@ -146,11 +146,17 @@ export const PRIORITY_ITEMS: { id: PriorityItemId; label: string }[] = [
   { id: "urgent-clinical", label: "Urgent clinical concerns" },
   { id: "quick-wins", label: "Routine work that can be completed quickly" },
   { id: "approaching-sla", label: "Messages nearing response goal" },
-  { id: "longest-waiting", label: "Patients waiting the longest" },
-  { id: "appointment-recommendations", label: "Appointment recommendations" },
-  { id: "lab-review", label: "Lab review" },
-  { id: "medication-requests", label: "Medication requests" },
+  { id: "longest-waiting", label: "Messages nearing response-time goal" },
+  {
+    id: "appointment-recommendations",
+    label: "Messages where a visit is recommended",
+  },
+  { id: "lab-review", label: "Patient questions on lab results" },
+  { id: "medication-requests", label: "Patient refill requests" },
 ]
+
+/** Always stays first; cannot be reordered or hidden. */
+export const LOCKED_PRIORITY_ID: PriorityItemId = "urgent-clinical"
 
 export const DEFAULT_PRIORITY_ORDER: string[] = PRIORITY_ITEMS.map((item) => item.id)
 
@@ -160,6 +166,15 @@ export function isCatalogPriority(id: string): id is PriorityItemId {
 
 export function priorityLabel(id: string): string {
   return PRIORITY_ITEMS.find((item) => item.id === id)?.label ?? id
+}
+
+/** Keep locked urgent clinical concerns pinned at the top when present. */
+export function withLockedPriorityFirst(order: string[]): string[] {
+  const withoutLocked = order.filter((id) => id !== LOCKED_PRIORITY_ID)
+  if (order.includes(LOCKED_PRIORITY_ID)) {
+    return [LOCKED_PRIORITY_ID, ...withoutLocked]
+  }
+  return [LOCKED_PRIORITY_ID, ...withoutLocked]
 }
 
 export type ResponseSla = "24-hours" | "48-hours" | "org-default"

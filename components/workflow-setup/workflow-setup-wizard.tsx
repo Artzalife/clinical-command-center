@@ -15,6 +15,8 @@ import {
   SITUATION_QUESTIONS,
   formatPrefsSummary,
   priorityLabel,
+  withLockedPriorityFirst,
+  LOCKED_PRIORITY_ID,
   type AutomationMode,
   type ClinicianRole,
   type PriorityItemId,
@@ -245,31 +247,39 @@ export function WorkflowSetupWizard() {
   }
 
   if (stepId === "priorities") {
-    const order = draft.priorityOrder
-    const hiddenCatalog = PRIORITY_ITEMS.filter((item) => !order.includes(item.id))
+    const order = withLockedPriorityFirst(draft.priorityOrder)
+    const hiddenCatalog = PRIORITY_ITEMS.filter(
+      (item) => item.id !== LOCKED_PRIORITY_ID && !order.includes(item.id),
+    )
+
+    function commitOrder(next: string[]) {
+      setDraft((prev) => ({
+        ...prev,
+        priorityOrder: withLockedPriorityFirst(next),
+      }))
+    }
 
     function moveItem(from: number, to: number) {
       if (to < 0 || to >= order.length || from === to) return
+      if (order[from] === LOCKED_PRIORITY_ID) return
+      // Keep locked urgent clinical concerns pinned at index 0.
+      const target = Math.max(to, order[0] === LOCKED_PRIORITY_ID ? 1 : 0)
+      if (from === target) return
       const next = [...order]
       const [item] = next.splice(from, 1)
-      next.splice(to, 0, item)
-      setDraft((prev) => ({ ...prev, priorityOrder: next }))
+      next.splice(target, 0, item)
+      commitOrder(next)
     }
 
     function hideItem(id: string) {
-      if (order.length <= 1) return
-      setDraft((prev) => ({
-        ...prev,
-        priorityOrder: prev.priorityOrder.filter((item) => item !== id),
-      }))
+      if (id === LOCKED_PRIORITY_ID) return
+      if (order.length <= 2) return
+      commitOrder(order.filter((item) => item !== id))
     }
 
     function addCatalogItem(id: PriorityItemId) {
-      if (order.includes(id)) return
-      setDraft((prev) => ({
-        ...prev,
-        priorityOrder: [...prev.priorityOrder, id],
-      }))
+      if (id === LOCKED_PRIORITY_ID || order.includes(id)) return
+      commitOrder([...order, id])
       setAddingFocus(false)
       setNewFocusLabel("")
     }
@@ -280,10 +290,7 @@ export function WorkflowSetupWizard() {
       if (order.includes(trimmed) || PRIORITY_ITEMS.some((item) => item.label === trimmed)) {
         return
       }
-      setDraft((prev) => ({
-        ...prev,
-        priorityOrder: [...prev.priorityOrder, trimmed],
-      }))
+      commitOrder([...order, trimmed])
       setNewFocusLabel("")
       setAddingFocus(false)
     }
@@ -293,70 +300,86 @@ export function WorkflowSetupWizard() {
         stepId={stepId}
         stepIndex={stepIndex}
         title="What should Smart View help you focus on first?"
-        description="Reorder, hide, or add focus areas. You can change them anytime."
+        description="Urgent clinical concerns stay first. Reorder, hide, or add other focus areas anytime."
         onBack={goBack}
-        onContinue={goNext}
+        onContinue={() => {
+          commitOrder(order)
+          goNext()
+        }}
       >
         <div className="overflow-hidden rounded-lg border border-border bg-card">
           {order.map((id, index) => {
             const label = priorityLabel(id)
-            const isUrgentClinical = id === "urgent-clinical"
+            const isLocked = id === LOCKED_PRIORITY_ID
+            const isUrgentClinical = isLocked
             return (
               <div key={id} className="border-b border-border last:border-b-0">
                 <div
-                  draggable
-                  onDragStart={() => setDragIndex(index)}
+                  draggable={!isLocked}
+                  onDragStart={() => {
+                    if (isLocked) return
+                    setDragIndex(index)
+                  }}
                   onDragOver={(e) => {
+                    if (isLocked) return
                     e.preventDefault()
                   }}
                   onDrop={(e) => {
                     e.preventDefault()
-                    if (dragIndex === null) return
+                    if (isLocked || dragIndex === null) return
                     moveItem(dragIndex, index)
                     setDragIndex(null)
                   }}
                   onDragEnd={() => setDragIndex(null)}
                   className={cn(
                     "flex items-center gap-3 px-3 py-3",
-                    dragIndex === index && "bg-muted/50",
+                    !isLocked && dragIndex === index && "bg-muted/50",
                   )}
                 >
-                  <span
-                    className="cursor-grab text-foreground/55 active:cursor-grabbing"
-                    aria-hidden="true"
-                  >
-                    <GripVertical className="size-4" />
-                  </span>
+                  {isLocked ? (
+                    <span className="w-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <span
+                      className="cursor-grab text-foreground/55 active:cursor-grabbing"
+                      aria-hidden="true"
+                    >
+                      <GripVertical className="size-4" />
+                    </span>
+                  )}
                   <span className="flex-1 text-sm font-medium text-foreground">{label}</span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      aria-label={`Move ${label} up`}
-                      disabled={index === 0}
-                      onClick={() => moveItem(index, index - 1)}
-                      className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
-                    >
-                      Up
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Move ${label} down`}
-                      disabled={index === order.length - 1}
-                      onClick={() => moveItem(index, index + 1)}
-                      className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
-                    >
-                      Down
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Hide ${label}`}
-                      disabled={order.length <= 1}
-                      onClick={() => hideItem(id)}
-                      className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
-                    >
-                      Hide
-                    </button>
-                  </div>
+                  {isLocked ? (
+                    <span className="text-sm font-medium text-foreground/55">Always first</span>
+                  ) : (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`Move ${label} up`}
+                        disabled={index <= 1}
+                        onClick={() => moveItem(index, index - 1)}
+                        className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                      >
+                        Up
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${label} down`}
+                        disabled={index === order.length - 1}
+                        onClick={() => moveItem(index, index + 1)}
+                        className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                      >
+                        Down
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Hide ${label}`}
+                        disabled={order.length <= 2}
+                        onClick={() => hideItem(id)}
+                        className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                      >
+                        Hide
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {isUrgentClinical ? (

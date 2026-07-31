@@ -11,6 +11,7 @@ import {
 import {
   PHYSICIAN_DEFAULTS,
   SETUP_STEPS,
+  withLockedPriorityFirst,
   type SetupStepId,
   type WorkflowPrefs,
 } from "@/lib/workflow-setup"
@@ -47,10 +48,11 @@ export function WorkflowSetupProvider({ children }: { children: ReactNode }) {
           ...next,
           situations: { ...PHYSICIAN_DEFAULTS.situations, ...next.situations },
           outcomes: { ...PHYSICIAN_DEFAULTS.outcomes, ...next.outcomes },
-          priorityOrder:
+          priorityOrder: withLockedPriorityFirst(
             next.priorityOrder && next.priorityOrder.length > 0
               ? next.priorityOrder
               : PHYSICIAN_DEFAULTS.priorityOrder,
+          ),
           alwaysAttention: {
             ...PHYSICIAN_DEFAULTS.alwaysAttention,
             ...next.alwaysAttention,
