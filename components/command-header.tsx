@@ -1,32 +1,30 @@
 import Link from "next/link"
-import { Activity, Check, Clock } from "lucide-react"
+import { Activity } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 type CommandHeaderProps = {
-  total: number
-  resolved: number
-  lastResolvedAt: Date | null
   physicianName: string
-  showProgress?: boolean
   activeNav?: "overview" | "inbox" | "archive"
+  overviewCount?: number
+  inboxCount?: number
 }
 
-function formatResolvedTime(date: Date): string {
-  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+function formatToday(): string {
+  return new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  })
 }
 
 export function CommandHeader({
-  total,
-  resolved,
-  lastResolvedAt,
   physicianName,
-  showProgress = true,
   activeNav = "overview",
+  overviewCount = 10,
+  inboxCount = 15,
 }: CommandHeaderProps) {
-  const complete = showProgress && total > 0 && resolved >= total
-  const Icon = complete ? Check : Clock
-
   return (
     <header className="border-b border-border bg-card/70 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-8 py-5 md:flex-row md:items-center md:justify-between">
@@ -42,65 +40,24 @@ export function CommandHeader({
             </h1>
             <p className="text-sm text-muted-foreground">
               {physicianName}
+              <span className="mx-1.5 text-border" aria-hidden="true">
+                ·
+              </span>
+              <time dateTime={new Date().toISOString().slice(0, 10)}>
+                {formatToday()}
+              </time>
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <nav className="flex items-center gap-1" aria-label="Primary">
-            <NavLink href="/" active={activeNav === "overview"}>
-              Smart overview
-            </NavLink>
-            <NavLink href="/inbox" active={activeNav === "inbox"}>
-              Inbox
-            </NavLink>
-            <NavLink href="/archive" active={activeNav === "archive"}>
-              Archive
-            </NavLink>
-          </nav>
-
-          {showProgress && (
-            <div
-              className={cn(
-                "flex items-center gap-2 rounded-full border px-3.5 py-1.5",
-                complete
-                  ? "border-approve/25 bg-approve-soft"
-                  : "border-border bg-muted/50",
-              )}
-              aria-live="polite"
-            >
-              <Icon
-                className={cn(
-                  "size-3.5 shrink-0",
-                  complete ? "text-approve-foreground" : "text-muted-foreground",
-                )}
-                aria-hidden="true"
-              />
-              <span
-                className={cn(
-                  "text-sm",
-                  complete ? "text-approve-foreground" : "text-muted-foreground",
-                )}
-              >
-                <span className="font-semibold text-foreground">
-                  {resolved} of {total}
-                </span>{" "}
-                resolved
-                {lastResolvedAt && (
-                  <>
-                    {" "}
-                    <span className="text-muted-foreground/80" aria-hidden="true">
-                      ·
-                    </span>{" "}
-                    <time dateTime={lastResolvedAt.toISOString()}>
-                      {formatResolvedTime(lastResolvedAt)}
-                    </time>
-                  </>
-                )}
-              </span>
-            </div>
-          )}
-        </div>
+        <nav className="flex items-center gap-1" aria-label="Primary">
+          <NavLink href="/" active={activeNav === "overview"}>
+            Smart View ({overviewCount})
+          </NavLink>
+          <NavLink href="/inbox" active={activeNav === "inbox"}>
+            Inbox ({inboxCount})
+          </NavLink>
+        </nav>
       </div>
     </header>
   )

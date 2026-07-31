@@ -26,6 +26,7 @@ type WorkflowSetupContextValue = {
   goNext: () => void
   goBack: () => void
   completeSetup: (prefs?: WorkflowPrefs) => void
+  editSetup: () => void
   resetSetup: () => void
 }
 
@@ -77,6 +78,12 @@ export function WorkflowSetupProvider({ children }: { children: ReactNode }) {
     setCompleted(true)
   }, [draft])
 
+  const editSetup = useCallback(() => {
+    setDraftState((prev) => prefs ?? prev)
+    setCompleted(false)
+    setStepIndex(0)
+  }, [prefs])
+
   const resetSetup = useCallback(() => {
     setPrefs(null)
     setDraftState(PHYSICIAN_DEFAULTS)
@@ -96,6 +103,7 @@ export function WorkflowSetupProvider({ children }: { children: ReactNode }) {
       goNext,
       goBack,
       completeSetup,
+      editSetup,
       resetSetup,
     }),
     [
@@ -107,6 +115,7 @@ export function WorkflowSetupProvider({ children }: { children: ReactNode }) {
       goNext,
       goBack,
       completeSetup,
+      editSetup,
       resetSetup,
     ],
   )

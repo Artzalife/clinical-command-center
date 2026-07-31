@@ -12,7 +12,7 @@ export type ResolvedAction = {
   resolvedAt: string
 }
 
-// Versioned keys intentionally start the revised taxonomy with clean demo state.
+// Versioned keys — cleared on hard refresh for demo resets.
 const APPROVED_IDS_KEY = "pmc-v2-approved-ids"
 const RESOLUTIONS_KEY = "pmc-v2-resolutions"
 
@@ -78,35 +78,10 @@ export function formatResolutionTime(iso: string): string {
   })
 }
 
-export function loadApprovedIds(): Set<string> {
-  if (typeof window === "undefined") return new Set()
-  try {
-    const raw = localStorage.getItem(APPROVED_IDS_KEY)
-    if (!raw) return new Set()
-    const parsed = JSON.parse(raw) as string[]
-    return new Set(parsed)
-  } catch {
-    return new Set()
-  }
-}
-
-export function saveApprovedIds(ids: Set<string>) {
-  localStorage.setItem(APPROVED_IDS_KEY, JSON.stringify([...ids]))
-}
-
-export function loadStoredResolutions(): ResolvedAction[] {
-  if (typeof window === "undefined") return []
-  try {
-    const raw = localStorage.getItem(RESOLUTIONS_KEY)
-    if (!raw) return []
-    return JSON.parse(raw) as ResolvedAction[]
-  } catch {
-    return []
-  }
-}
-
-export function saveStoredResolutions(resolutions: ResolvedAction[]) {
-  localStorage.setItem(RESOLUTIONS_KEY, JSON.stringify(resolutions))
+export function clearPersistedResolutions() {
+  if (typeof window === "undefined") return
+  localStorage.removeItem(APPROVED_IDS_KEY)
+  localStorage.removeItem(RESOLUTIONS_KEY)
 }
 
 export function mergeResolutions(stored: ResolvedAction[]): ResolvedAction[] {
@@ -116,7 +91,6 @@ export function mergeResolutions(stored: ResolvedAction[]): ResolvedAction[] {
 }
 
 export function severityClass(severity: string): string {
-  if (severity === "Critical") return "text-[#B42318] font-medium"
-  if (severity === "Urgent") return "text-[#B54708] font-medium"
+  if (severity === "Urgent") return "text-[#B42318] font-medium"
   return "text-foreground"
 }

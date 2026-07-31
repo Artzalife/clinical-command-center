@@ -43,7 +43,7 @@ export function WorkflowSetupWizard() {
   if (completed) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Continuing to Smart overview…
+        Continuing to Smart View…
       </div>
     )
   }
@@ -62,7 +62,7 @@ export function WorkflowSetupWizard() {
         <ul className="space-y-3 rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
           <li className="flex gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            Smart overview is a new workspace assisting with categorizing your daily messages to save you time and bandwidth.
+            Smart View is a new workspace assisting with categorizing your daily messages to save you time and bandwidth.
           </li>
           <li className="flex gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -252,7 +252,7 @@ export function WorkflowSetupWizard() {
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
-        title="What should Smart overview help you focus on first?"
+        title="What should Smart View help you focus on first?"
         description="We'll organize your day around these priorities. You can change them anytime."
         onBack={goBack}
         onContinue={goNext}
@@ -495,7 +495,7 @@ export function WorkflowSetupWizard() {
       title="A few promises we keep"
       description="Before we start, we want you to know exactly where the line is. These aren't features — they're commitments about how the assistant operates inside the workflow you just taught it."
       onBack={goBack}
-      continueLabel="Continue to Smart overview"
+      continueLabel="Continue to Smart View"
       continueDisabled={!draft.safetyAcknowledged}
       onContinue={() => {
         completeSetup({

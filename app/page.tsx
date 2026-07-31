@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ShieldCheck, Sparkles, X } from "lucide-react"
+import { Sparkles, X } from "lucide-react"
 import {
   type BucketId,
   type CategoryId,
@@ -17,6 +17,7 @@ import { ExecutiveSummary } from "@/components/executive-summary"
 import { BucketSection } from "@/components/bucket-section"
 import { RecategorizeDialog } from "@/components/recategorize-dialog"
 import { ChartPanel } from "@/components/chart-panel"
+import { WorkflowSettingsCard } from "@/components/workflow-settings-card"
 import { useResolutions } from "@/components/resolutions-provider"
 import { useWorkflowSetup } from "@/components/workflow-setup-provider"
 
@@ -24,7 +25,7 @@ export default function Page() {
   const router = useRouter()
   const { completed, prefs } = useWorkflowSetup()
   const [messages, setMessages] = useState<TriageMessage[]>([])
-  const { approvedIds, lastResolvedAt, resolveMessage, hydrated } = useResolutions()
+  const { approvedIds, resolveMessage, hydrated } = useResolutions()
   const [activeFilter, setActiveFilter] = useState<BucketId | null>(null)
   const [recatMessage, setRecatMessage] = useState<TriageMessage | null>(null)
   const [chartMessage, setChartMessage] = useState<TriageMessage | null>(null)
@@ -46,6 +47,11 @@ export default function Page() {
     setMessages(applyPrefsToMessages(prefs, taxonomy))
   }, [prefs, taxonomy])
 
+  const pendingMessages = useMemo(
+    () => messages.filter((m) => !approvedIds.has(m.id)),
+    [messages, approvedIds],
+  )
+
   const counts = useMemo(() => {
     const base: Record<CategoryId, number> = {
       "needs-attention": 0,
@@ -55,17 +61,9 @@ export default function Page() {
       "needs-clarification": 0,
       routed: 0,
     }
-    for (const m of messages) base[m.category] += 1
+    for (const m of pendingMessages) base[m.category] += 1
     return base
-  }, [messages])
-
-  const resolvedCount = useMemo(() => {
-    let count = 0
-    for (const m of messages) {
-      if (m.category === "routed" || approvedIds.has(m.id)) count += 1
-    }
-    return count
-  }, [messages, approvedIds])
+  }, [pendingMessages])
 
   const visibleBuckets = useMemo(() => {
     if (!taxonomy) return []
@@ -110,29 +108,17 @@ export default function Page() {
       {hydrated ? (
         <>
           <CommandHeader
-            total={messages.length}
-            resolved={resolvedCount}
-            lastResolvedAt={lastResolvedAt}
             physicianName="Dr. Amara Chen"
             activeNav="overview"
+            overviewCount={pendingMessages.length}
+            inboxCount={15}
           />
 
-          <section
-            aria-label="Workflow guardrails"
-            className="mx-auto max-w-[1400px] px-8 pt-6"
-          >
-            <div className="flex gap-3 rounded-lg border border-border bg-card px-4 py-3">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-foreground">
-                  Assembled from your workflow · Prioritizing {taxonomy.priorityLabel.toLowerCase()}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {taxonomy.slaLabel} · {taxonomy.automationLabel}
-                </p>
-              </div>
-            </div>
-          </section>
+          <WorkflowSettingsCard
+            priorityLabel={taxonomy.priorityLabel}
+            slaLabel={taxonomy.slaLabel}
+            automationLabel={taxonomy.automationLabel}
+          />
 
           <ExecutiveSummary
             buckets={taxonomy.buckets}
@@ -141,7 +127,7 @@ export default function Page() {
             onSelect={setActiveFilter}
           />
 
-          <div className="mx-auto max-w-[1400px] px-8 pt-8">
+          <div className="mx-auto max-w-[1400px] px-8 pt-5">
             <div className="flex flex-col gap-12">
               {visibleBuckets.map((bucket) => (
                 <BucketSection

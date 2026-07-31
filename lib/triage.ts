@@ -125,8 +125,8 @@ export const BUCKETS: BucketConfig[] = [
   },
   {
     id: "auto-routed",
-    label: "Routing recommendations",
-    description: "Visit recommendations and care-team handoffs",
+    label: "Appointments and routing",
+    description: "Quick actions suggested",
     tone: "routed",
     icon: Users,
     stageIds: ["route-to-visit", "routed"],
@@ -181,6 +181,21 @@ export type CardAction = {
   variant?: "primary" | "outline"
 }
 
+/** Acknowledge CTAs for messages already routed to the care team. */
+export const ROUTED_ACK_ACTIONS = {
+  primary: {
+    id: "done",
+    label: "Done",
+    icon: "check",
+  } satisfies CardAction,
+  secondary: {
+    id: "follow-up-care-team",
+    label: "Follow up with care team",
+    icon: "flag",
+    variant: "outline",
+  } satisfies CardAction,
+} as const
+
 export type ThreadFollowUp = {
   text: string
   receivedAt: string
@@ -200,7 +215,7 @@ export type TriageMessage = {
   reasoning: string[]
   recommendation: string
   draftReply: string
-  urgencyLabel?: "Critical" | "Urgent"
+  urgencyLabel?: "Urgent"
   insight?: CardInsight
   bodySource?: BodySource
   primaryAction?: CardAction
@@ -249,9 +264,9 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     bodySource: "patient",
     primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
     secondaryAction: {
-      id: "flag-callback",
-      label: "Flag callback",
-      icon: "flag",
+      id: "set-soonest-appointment",
+      label: "Set soonest appointment",
+      icon: "calendar",
       variant: "outline",
     },
     showReply: true,
@@ -280,7 +295,7 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
       "High fever with decreased responsiveness in a child requires immediate escalation.",
     draftReply:
       "Please seek emergency care for Mia now. A 104° fever with decreased responsiveness needs immediate in-person evaluation. Do not wait for a portal response; call emergency services if she is difficult to wake or you cannot transport her safely.",
-    urgencyLabel: "Critical",
+    urgencyLabel: "Urgent",
     insight: {
       label: "Critical symptoms",
       value: "104° fever · barely responsive",
@@ -289,9 +304,9 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     bodySource: "patient-summary",
     primaryAction: { id: "page-on-call", label: "Page on-call", icon: "phone" },
     secondaryAction: {
-      id: "flag-callback",
-      label: "Flag callback",
-      icon: "flag",
+      id: "set-soonest-appointment",
+      label: "Set soonest appointment",
+      icon: "calendar",
       variant: "outline",
     },
     showReply: true,
@@ -564,6 +579,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     draftReply:
       "Hi Sarah — your FMLA paperwork request has been routed to our forms team. They’ll review the documents and contact you if anything else is needed.",
     bodySource: "patient",
+    primaryAction: ROUTED_ACK_ACTIONS.primary,
+    secondaryAction: ROUTED_ACK_ACTIONS.secondary,
     showReply: true,
   },
   {
@@ -590,6 +607,8 @@ export const INITIAL_MESSAGES: TriageMessage[] = [
     draftReply:
       "Hi Derek — your request has been sent to our scheduling team. They’ll contact you with options to reschedule next week’s appointment.",
     bodySource: "patient",
+    primaryAction: ROUTED_ACK_ACTIONS.primary,
+    secondaryAction: ROUTED_ACK_ACTIONS.secondary,
     showReply: true,
   },
 ]

@@ -27,6 +27,7 @@ export function CategorySection({
   onReviewChart,
   nested = false,
 }: CategorySectionProps) {
+  const pendingCount = messages.filter((m) => !approvedIds.has(m.id)).length
   if (messages.length === 0) return null
   const tone = TONE_STYLES[category.tone]
   const Icon = category.icon
@@ -58,7 +59,7 @@ export function CategorySection({
             tone.iconWrap,
           )}
         >
-          {messages.length}
+          {pendingCount}
         </span>
         <span className="ml-1 h-px flex-1 bg-border" aria-hidden="true" />
         <span className="text-xs text-muted-foreground">{category.description}</span>

@@ -4,12 +4,14 @@ import { useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { INITIAL_MESSAGES } from "@/lib/triage"
 import { CommandHeader } from "@/components/command-header"
+import { useResolutions } from "@/components/resolutions-provider"
 import { useWorkflowSetup } from "@/components/workflow-setup-provider"
 import { Button } from "@/components/ui/button"
 
 export default function InboxPage() {
   const router = useRouter()
   const { completed } = useWorkflowSetup()
+  const { approvedIds } = useResolutions()
 
   useEffect(() => {
     if (!completed) router.replace("/setup")
@@ -32,19 +34,17 @@ export default function InboxPage() {
   return (
     <main className="min-h-screen pb-20">
       <CommandHeader
-        total={rows.length}
-        resolved={0}
-        lastResolvedAt={null}
         physicianName="Dr. Amara Chen"
-        showProgress={false}
         activeNav="inbox"
+        overviewCount={INITIAL_MESSAGES.length - approvedIds.size}
+        inboxCount={15}
       />
 
       <div className="mx-auto max-w-[900px] px-8 pt-8">
         <div className="mb-6">
           <h2 className="text-base font-semibold text-foreground">Inbox</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Untriaged portal messages. Open Smart overview for assisted routing.
+            Untriaged portal messages. Open Smart View for assisted routing.
           </p>
         </div>
 

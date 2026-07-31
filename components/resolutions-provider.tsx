@@ -10,12 +10,9 @@ import {
   type ReactNode,
 } from "react"
 import {
-  loadApprovedIds,
-  loadStoredResolutions,
+  clearPersistedResolutions,
   mergeResolutions,
   messageToResolution,
-  saveApprovedIds,
-  saveStoredResolutions,
   type ResolvedAction,
 } from "@/lib/resolutions"
 import type { TriageMessage } from "@/lib/triage"
@@ -36,9 +33,12 @@ export function ResolutionsProvider({ children }: { children: ReactNode }) {
   const [lastResolvedAt, setLastResolvedAt] = useState<Date | null>(null)
   const [hydrated, setHydrated] = useState(false)
 
+  // Demo mode: hard refresh starts clean — no persisted handled cards.
   useEffect(() => {
-    setApprovedIds(loadApprovedIds())
-    setStoredResolutions(loadStoredResolutions())
+    clearPersistedResolutions()
+    setApprovedIds(new Set())
+    setStoredResolutions([])
+    setLastResolvedAt(null)
     setHydrated(true)
   }, [])
 
@@ -59,8 +59,6 @@ export function ResolutionsProvider({ children }: { children: ReactNode }) {
       setApprovedIds(nextIds)
       setStoredResolutions(nextStored)
       setLastResolvedAt(now)
-      saveApprovedIds(nextIds)
-      saveStoredResolutions(nextStored)
     },
     [approvedIds, storedResolutions],
   )

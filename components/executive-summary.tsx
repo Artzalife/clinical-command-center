@@ -18,8 +18,8 @@ export function ExecutiveSummary({
   onSelect,
 }: ExecutiveSummaryProps) {
   return (
-    <section aria-label="Executive summary" className="mx-auto max-w-[1400px] px-8 pt-8">
-      <div className="mb-3 flex items-baseline gap-3">
+    <section aria-label="Executive summary" className="mx-auto max-w-[1400px] px-8 pt-5">
+      <div className="mb-2 flex items-baseline gap-3">
         <h2 className="text-sm font-medium text-muted-foreground">Select to filter</h2>
         <button
           type="button"
@@ -36,7 +36,7 @@ export function ExecutiveSummary({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {buckets.map((bucket) => {
           const tone = TONE_STYLES[bucket.tone]
           const isActive = activeFilter === bucket.id
@@ -44,7 +44,6 @@ export function ExecutiveSummary({
             (sum, stageId) => sum + (counts[stageId] ?? 0),
             0,
           )
-          const autoRoutedCount = counts.routed ?? 0
           const Icon = bucket.icon
           return (
             <button
@@ -53,35 +52,30 @@ export function ExecutiveSummary({
               aria-pressed={isActive}
               onClick={() => onSelect(isActive ? null : bucket.id)}
               className={cn(
-                "group flex flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                "group flex items-start gap-3 rounded-xl border bg-card px-3 py-2.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                 isActive ? tone.filterActive : "border-border",
               )}
             >
-              <div className="flex items-center justify-between">
-                <span
-                  className={cn(
-                    "flex size-9 items-center justify-center rounded-xl transition-colors",
-                    tone.iconWrap,
-                  )}
-                >
-                  <Icon className="size-4.5" aria-hidden="true" />
-                </span>
-                <span className="text-2xl font-semibold tabular-nums text-foreground">
-                  {total}
-                </span>
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{bucket.label}</p>
-                {bucket.id === "auto-routed" ? (
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    <span className="font-medium text-foreground">{autoRoutedCount}</span>{" "}
-                    care-team routes · {bucket.description}
-                  </p>
-                ) : (
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    {bucket.description}
-                  </p>
+              <span
+                className={cn(
+                  "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors",
+                  tone.iconWrap,
                 )}
+              >
+                <Icon className="size-3.5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-semibold leading-snug text-foreground">
+                    {bucket.label}
+                  </p>
+                  <span className="text-lg font-semibold tabular-nums leading-none text-foreground">
+                    {total}
+                  </span>
+                </div>
+                <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">
+                  {bucket.description}
+                </p>
               </div>
             </button>
           )

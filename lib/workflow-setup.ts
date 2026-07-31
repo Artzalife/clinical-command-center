@@ -8,6 +8,7 @@ import {
 } from "lucide-react"
 import {
   INITIAL_MESSAGES,
+  ROUTED_ACK_ACTIONS,
   type BucketConfig,
   type CategoryConfig,
   type CategoryId,
@@ -452,12 +453,8 @@ export function buildOverviewTaxonomy(prefs: WorkflowPrefs): OverviewTaxonomy {
     },
     {
       id: "auto-routed",
-      label:
-        medChangeOutcome === "recommend-appointment" ||
-        symptomsOutcome === "recommend-appointment"
-          ? "Suggested appointments & team routes"
-          : "Routing recommendations",
-      description: "Outcomes from the workflow you taught",
+      label: "Appointments and routing",
+      description: "Quick actions suggested",
       tone: "routed",
       icon: Users,
       stageIds: ["route-to-visit", "routed"],
@@ -514,7 +511,6 @@ export function applyPrefsToMessages(
   const autoAdmin =
     prefs.automationMode === "route-high-confidence-admin" ||
     prefs.automationMode === "org-approved-auto-routing"
-  const attention = attentionLabels(prefs)
   const topPriority = primaryPriority(prefs)
 
   return source.map((message) => {
@@ -535,19 +531,12 @@ export function applyPrefsToMessages(
     if (typeTag === "clinical-urgent") {
       next.ownerLabel = "You"
       next.category = "needs-attention"
-      const urgentLabels = [
-        ...ATTENTION_SIGNALS.filter((s) => prefs.alwaysAttention[s.id]).map((s) => s.label),
-        ...prefs.customUrgentLabels,
-      ]
-      const matched =
-        message.id === "attention-hemoptysis" && prefs.alwaysAttention.bleeding
-          ? "Bleeding"
-          : urgentLabels[0] ?? attention[0] ?? "Urgent clinical concerns"
-      next.recommendation = `${message.recommendation} Always marked urgent per your settings${urgentLabels.length ? ` (${urgentLabels.slice(0, 2).join(", ")})` : ""}.`
-      next.insight = {
-        label: "Always marked urgent",
-        value: matched,
-        tone: "critical",
+      next.insight = undefined
+      next.secondaryAction = {
+        id: "set-soonest-appointment",
+        label: "Set soonest appointment",
+        icon: "calendar",
+        variant: "outline",
       }
       return next
     }
@@ -556,8 +545,8 @@ export function applyPrefsToMessages(
       next.ownerLabel = actionLabel(refillOutcome)
       if (refillOutcome === "delegate-care-team" || (refillOutcome === "auto-send-policy" && autoAdmin)) {
         next.category = "routed"
-        next.primaryAction = undefined
-        next.secondaryAction = undefined
+        next.primaryAction = ROUTED_ACK_ACTIONS.primary
+        next.secondaryAction = ROUTED_ACK_ACTIONS.secondary
         next.recommendation =
           refillOutcome === "auto-send-policy"
             ? "Matched your workflow: routine refill can follow organization policy and leave your plate."
@@ -592,8 +581,8 @@ export function applyPrefsToMessages(
         medChangeOutcome === "delegate-care-team"
       ) {
         next.category = "routed"
-        next.primaryAction = undefined
-        next.secondaryAction = undefined
+        next.primaryAction = ROUTED_ACK_ACTIONS.primary
+        next.secondaryAction = ROUTED_ACK_ACTIONS.secondary
         next.recommendation = "Routed per your workflow for clinician follow-up."
       } else {
         next.category = "needs-review"
@@ -610,8 +599,8 @@ export function applyPrefsToMessages(
           "Based on how you work: new symptoms usually lead to an appointment recommendation."
       } else if (symptomsOutcome === "route-triage") {
         next.category = "routed"
-        next.primaryAction = undefined
-        next.secondaryAction = undefined
+        next.primaryAction = ROUTED_ACK_ACTIONS.primary
+        next.secondaryAction = ROUTED_ACK_ACTIONS.secondary
         next.recommendation = "Routed to triage per your usual workflow."
       } else {
         next.category = "needs-review"
@@ -636,6 +625,8 @@ export function applyPrefsToMessages(
     if (typeTag === "admin-route") {
       next.ownerLabel = "Care team"
       next.category = "routed"
+      next.primaryAction = ROUTED_ACK_ACTIONS.primary
+      next.secondaryAction = ROUTED_ACK_ACTIONS.secondary
       if (prefs.automationMode === "recommend-only") {
         next.recommendation =
           "Recommended care-team route — still visible so you can see work leaving your plate."

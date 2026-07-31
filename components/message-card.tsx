@@ -16,6 +16,7 @@ import {
   Bell,
   CalendarPlus,
   MessageCircleQuestion,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -54,10 +55,6 @@ function formatAlertAge(receivedAt: string): string {
   const hrMatch = receivedAt.match(/(\d+)\s*hr/)
   if (hrMatch) return `${hrMatch[1]}h ago`
   return receivedAt
-}
-
-function channelLabel(_channel: TriageMessage["channel"]): string {
-  return "Portal message"
 }
 
 function bodySourceLabel(source: NonNullable<TriageMessage["bodySource"]>): string {
@@ -107,38 +104,21 @@ export function MessageCard({
         approved && "opacity-70",
       )}
     >
-      {/* Stripe — light grey on all cards; alert level only in red */}
+      {/* Stripe — urgent signal left; age right */}
       <div className="flex items-center justify-between gap-3 bg-muted/60 px-4 py-2.5">
-        <div className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
-          <span>{channelLabel(message.channel)}</span>
-          {isAttention && (
-            <>
-              <span className="font-medium text-muted-foreground/70" aria-hidden="true">
-                –
-              </span>
-              <span className="inline-flex items-center gap-1 text-[#B42318]">
-                <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
-                {message.urgencyLabel ?? "Critical"}
-              </span>
-            </>
-          )}
-          {message.ownerLabel && (
-            <>
-              <span className="font-medium text-muted-foreground/70" aria-hidden="true">
-                ·
-              </span>
-              <span className="font-medium text-foreground/80">{message.ownerLabel}</span>
-            </>
-          )}
-        </div>
-        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          {message.slaCountdown && (
-            <span className="rounded-md bg-background/80 px-2 py-0.5 text-xs font-medium text-foreground">
-              {message.slaCountdown}
+        <div className="flex items-center gap-1.5 text-sm font-semibold">
+          {isAttention ? (
+            <span className="inline-flex items-center gap-1 text-[#B42318]">
+              <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+              {message.urgencyLabel ?? "Urgent"}
             </span>
+          ) : (
+            <span />
           )}
-          <span>{formatAlertAge(message.receivedAt)}</span>
         </div>
+        <span className="text-sm font-medium text-muted-foreground">
+          {formatAlertAge(message.receivedAt)}
+        </span>
       </div>
 
       <div className="flex flex-col gap-4 p-5">
@@ -177,7 +157,9 @@ export function MessageCard({
         </div>
 
         {/* Top insight: a short decision-oriented distill */}
-        {message.insight ? <TextInsight insight={message.insight} /> : null}
+        {message.insight && !isAttention ? (
+          <TextInsight insight={message.insight} />
+        ) : null}
 
         {/* Patient message */}
         {message.bodySource && (
@@ -212,8 +194,12 @@ export function MessageCard({
 
         {/* Informational cards without an insight still show the AI outcome. */}
         {(!message.bodySource || !message.insight) && (
-          <p className="text-sm leading-relaxed text-foreground">
-            {message.recommendation}
+          <p className="flex gap-2 text-sm leading-relaxed text-foreground">
+            <Sparkles
+              className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>{message.recommendation}</span>
           </p>
         )}
 

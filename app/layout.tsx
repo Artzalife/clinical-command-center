@@ -10,7 +10,7 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono' })
 export const metadata: Metadata = {
   title: "Smartbox AI",
   description:
-    'Smartbox AI workflow setup and Smart overview — learn how you work, then organize portal messages in a personalized workspace.',
+    'Smartbox AI workflow setup and Smart View — learn how you work, then organize portal messages in a personalized workspace.',
   generator: 'v0.app',
   icons: {
     icon: [
