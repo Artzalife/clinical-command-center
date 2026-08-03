@@ -13,6 +13,7 @@ import {
   SAFETY_COMMITMENTS,
   SETUP_STEPS,
   SITUATION_QUESTIONS,
+  ACTION_HELP,
   deriveFilterContents,
   filterBucketLabel,
   filterContentLabel,
@@ -110,7 +111,7 @@ export function WorkflowSetupWizard() {
         stepId={stepId}
         stepIndex={stepIndex}
         title="About you"
-        description="Tell us your role."
+        description="We'll use your role as a starting point for tailoring your workflow."
         onBack={goBack}
         onContinue={() => {
           // Happy-path prototype continues on Physician defaults for non-Physician / Other.
@@ -188,7 +189,7 @@ export function WorkflowSetupWizard() {
         stepId={stepId}
         stepIndex={stepIndex}
         title="Actions"
-        description="Tell us how you handle common clinical requests today. These will be the default recommended actions for matching messages."
+        description="Choose the action you'd usually take for each request. We'll recommend that action when similar messages arrive."
         onBack={goBack}
         onContinue={() => {
           // Carry situation answers into overlapping outcome questions as a starting point.
@@ -205,36 +206,6 @@ export function WorkflowSetupWizard() {
           goNext()
         }}
       >
-        <details className="group mb-8 rounded-lg border border-dashed border-border/80 bg-muted/40 open:pb-4">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-            What the choices mean
-            <ChevronDown
-              className="size-4 shrink-0 text-foreground/60 transition-transform group-open:rotate-180"
-              aria-hidden="true"
-            />
-          </summary>
-          <dl className="grid gap-3 px-5 text-sm text-foreground/75 sm:grid-cols-2">
-            <div>
-              <dt className="font-medium text-foreground">Review myself</dt>
-              <dd>A thorough personal review before you decide.</dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">Quick approval</dt>
-              <dd>
-                An instant approve action for routine requests (refills, appointments,
-                and similar).
-              </dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">Delegate / Route</dt>
-              <dd>Hand off to care team or the right clinician.</dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">Auto-send / Other</dt>
-              <dd>Follow practice policy, or describe your own approach.</dd>
-            </div>
-          </dl>
-        </details>
         <div className="space-y-8">
           {groups.map(({ group, questions }) => (
             <div
@@ -411,8 +382,8 @@ export function WorkflowSetupWizard() {
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
-        title="Filter Categories"
-        description="These categories are how Smart View organizes your inbox. Order them by what you want to see first. Items inside each category are the sub-filters that decide where matching messages land."
+        title="Organize"
+        description="Organize your inbox into the groups that make the most sense for your workflow."
         onBack={goBack}
         onContinue={() => {
           commitOrder(order)
@@ -420,8 +391,8 @@ export function WorkflowSetupWizard() {
         }}
       >
         <p className="mb-4 text-sm text-foreground/75">
-          Urgent clinical concerns stay first as a clinical safeguard. Add sub-filters so
-          automation can categorize work the way you do.
+          Urgent clinical concerns stay first as a clinical safeguard. Group similar
+          requests together and arrange them in the order you&apos;d like to review them.
         </p>
         <div className="space-y-3">
           {order.map((id, index) => {
@@ -490,9 +461,9 @@ export function WorkflowSetupWizard() {
                     )}
                     <span
                       className="flex min-w-0 flex-1 flex-col gap-0.5"
-                      aria-label={`Category ${rank}: ${label}`}
+                      aria-label={`Group ${rank}: ${label}`}
                     >
-                      <span className="text-xs font-medium text-primary">Category</span>
+                      <span className="text-xs font-medium text-primary">Group</span>
                       <span className="text-base font-semibold text-foreground">
                         {label}
                       </span>
@@ -640,7 +611,7 @@ export function WorkflowSetupWizard() {
                           className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
                         >
                           <Plus className="size-4" aria-hidden="true" />
-                          Add sub-filter
+                          Add request type
                         </button>
                       )}
                     </div>
@@ -648,8 +619,8 @@ export function WorkflowSetupWizard() {
                     <div className="px-4 pb-4 pt-0">
                       {(draft.filterContents?.[id] ?? []).length === 0 ? (
                         <p className="mt-1 px-2 text-sm text-foreground/75">
-                          Nothing from your situations maps here yet — add a sub-filter
-                          or hide this category.
+                          Nothing from your earlier choices maps here yet — add a request
+                          type or hide this group.
                         </p>
                       ) : (
                         <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
@@ -686,7 +657,7 @@ export function WorkflowSetupWizard() {
                             type="text"
                             value={newContentLabel}
                             onChange={(e) => setNewContentLabel(e.target.value)}
-                            placeholder="Add a sub-filter…"
+                            placeholder="Add a request type…"
                             className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
@@ -748,7 +719,7 @@ export function WorkflowSetupWizard() {
                           className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
                         >
                           <Plus className="size-4" aria-hidden="true" />
-                          Add sub-filter
+                          Add request type
                         </button>
                       )}
                     </div>
@@ -770,7 +741,7 @@ export function WorkflowSetupWizard() {
               {hiddenCatalog.length > 0 ? (
                 <div className="space-y-1">
                   <p className="px-1 text-sm font-semibold text-foreground">
-                    Add a category
+                    Add a group
                   </p>
                   {hiddenCatalog.map((item) => (
                     <button
@@ -793,7 +764,7 @@ export function WorkflowSetupWizard() {
                   type="text"
                   value={newFocusLabel}
                   onChange={(e) => setNewFocusLabel(e.target.value)}
-                  placeholder="Or type a custom category…"
+                  placeholder="Or type a custom group…"
                   className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -832,7 +803,7 @@ export function WorkflowSetupWizard() {
               className="inline-flex items-center gap-1.5 rounded-md px-1 py-2 text-sm font-medium text-primary hover:bg-primary/5"
             >
               <Plus className="size-4" aria-hidden="true" />
-              Add category
+              Add group
             </button>
           )}
         </div>
@@ -845,19 +816,18 @@ export function WorkflowSetupWizard() {
       id: AutomationMode
       label: string
       detail: string
-      recommended?: boolean
     }[] = [
       {
         id: "recommend-only",
         label: "Recommend only",
-        detail: "I review everything before action is taken.",
-        recommended: true,
+        detail:
+          "Every message stays in your review. Smart View recommends the next step.",
       },
       {
         id: "route-high-confidence-admin",
         label: "Assist with routine administrative work",
         detail:
-          "High-confidence scheduling and administrative requests can be routed automatically.",
+          "For routine scheduling and administrative requests you're comfortable with, Smart View can prepare the next step. You stay in control of what requires your review.",
       },
     ]
     return (
@@ -865,7 +835,7 @@ export function WorkflowSetupWizard() {
         stepId={stepId}
         stepIndex={stepIndex}
         title="Automation"
-        description="Choose where automated help should apply for matching messages."
+        description="Choose how you'd like Smart View to assist with different types of work."
         onBack={goBack}
         onContinue={goNext}
       >
@@ -886,15 +856,8 @@ export function WorkflowSetupWizard() {
                     : "border-border bg-card hover:border-primary/40",
                 )}
               >
-                <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span className="text-base font-semibold text-foreground">
-                    {option.label}
-                  </span>
-                  {option.recommended ? (
-                    <span className="text-sm font-medium text-primary">
-                      Recommended
-                    </span>
-                  ) : null}
+                <span className="block text-base font-semibold text-foreground">
+                  {option.label}
                 </span>
                 <span className="mt-2 block text-sm leading-relaxed text-foreground/75">
                   {option.detail}
@@ -903,10 +866,6 @@ export function WorkflowSetupWizard() {
             )
           })}
         </div>
-        <p className="mt-5 text-sm leading-relaxed text-foreground/75">
-          You can change these settings later, or fine-tune them further to match how your
-          practice actually works.
-        </p>
       </SetupShell>
     )
   }
@@ -915,8 +874,8 @@ export function WorkflowSetupWizard() {
     <SetupShell
       stepId={stepId}
       stepIndex={stepIndex}
-      title="Preview"
-      description="Make sure everything is correct before continuing."
+      title="Final review"
+      description="Review your workflow preferences before getting started."
       onBack={goBack}
       continueLabel="Continue to Smart View"
       continueDisabled={!draft.safetyAcknowledged}
@@ -1015,6 +974,8 @@ function ChoiceBlock({
           <button
             key={option.id}
             type="button"
+            title={ACTION_HELP[option.id]}
+            aria-label={`${option.label}. ${ACTION_HELP[option.id]}`}
             onClick={() => onSelect(option.id)}
             className={cn(
               "min-h-10 rounded-md border px-3.5 py-2 text-sm font-medium transition-colors",

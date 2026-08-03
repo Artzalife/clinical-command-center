@@ -68,6 +68,19 @@ export type SituationOption = {
   label: string
 }
 
+/** Lightweight help text for action chips in setup. */
+export const ACTION_HELP: Record<SituationAction, string> = {
+  "review-myself": "A thorough personal review before you decide.",
+  "quick-approval":
+    "An instant approve action for routine requests like refills or appointments.",
+  "delegate-care-team": "Hand off to your care team.",
+  "auto-send-policy": "Follow your practice policy for sending.",
+  "recommend-appointment": "Suggest scheduling an appointment.",
+  "route-triage": "Send to triage for the next step.",
+  "route-clinician": "Hand off to the right clinician.",
+  "something-else": "Describe your own approach.",
+}
+
 export const SITUATION_QUESTIONS: {
   id: SituationId
   group: string
@@ -236,8 +249,8 @@ export const SETUP_STEP_LABELS: Record<SetupStepId, string> = {
   welcome: "Welcome",
   about: "About you",
   situations: "Actions",
-  priorities: "Filter Categories",
-  automation: "Automations",
+  priorities: "Organize",
+  automation: "Automation",
   safety: "Final review",
 }
 
@@ -246,8 +259,8 @@ export const SETUP_STEP_SHORT_LABELS: Record<SetupStepId, string> = {
   welcome: "Welcome",
   about: "About",
   situations: "Actions",
-  priorities: "Filters",
-  automation: "Automations",
+  priorities: "Organize",
+  automation: "Automation",
   safety: "Final review",
 }
 
@@ -409,7 +422,7 @@ export function formatSlaLabel(prefs: WorkflowPrefs): string {
 export function formatAutomationLabel(mode: AutomationMode): string {
   switch (mode) {
     case "recommend-only":
-      return "Recommend only — you review everything before action"
+      return "Recommend only — every message stays in your review"
     case "route-high-confidence-admin":
       return "Assist with routine administrative work"
   }
@@ -484,12 +497,12 @@ export function formatPrefsSummary(prefs: WorkflowPrefs): PrefsSummarySection[] 
     },
     {
       id: "priorities",
-      title: "Filters",
+      title: "Inbox groups",
       lines: [...priorityLines, urgentLine],
     },
     {
       id: "automation",
-      title: "Automation level",
+      title: "Assistance",
       lines: [formatAutomationLabel(prefs.automationMode)],
     },
   ]
