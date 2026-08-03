@@ -50,7 +50,7 @@ export function SetupShell({
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1000px] flex-col px-8 py-10">
       <div className="mb-8">
-        <nav aria-label="Setup progress">
+        <nav aria-label="Setup progress" className="w-fit max-w-full">
           <div
             className="h-1 w-full overflow-hidden rounded-full bg-border"
             role="progressbar"
@@ -68,7 +68,7 @@ export function SetupShell({
               style={{ width: `${fillPercent}%` }}
             />
           </div>
-          <ol className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+          <ol className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
             {PROGRESS_STEPS.map((id, index) => {
               const isCurrent = !isWelcome && index === progressIndex
               const isComplete = !isWelcome && index < progressIndex
