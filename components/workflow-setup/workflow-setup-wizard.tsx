@@ -205,9 +205,15 @@ export function WorkflowSetupWizard() {
           goNext()
         }}
       >
-        <div className="mb-8 rounded-lg border border-dashed border-border/80 bg-muted/40 px-5 py-4">
-          <p className="text-sm font-semibold text-foreground">What the choices mean</p>
-          <dl className="mt-3 grid gap-3 text-sm text-foreground/75 sm:grid-cols-2">
+        <details className="group mb-8 rounded-lg border border-dashed border-border/80 bg-muted/40 open:pb-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            What the choices mean
+            <ChevronDown
+              className="size-4 shrink-0 text-foreground/60 transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <dl className="grid gap-3 px-5 text-sm text-foreground/75 sm:grid-cols-2">
             <div>
               <dt className="font-medium text-foreground">Review myself</dt>
               <dd>A thorough personal review before you decide.</dd>
@@ -228,7 +234,7 @@ export function WorkflowSetupWizard() {
               <dd>Follow practice policy, or describe your own approach.</dd>
             </div>
           </dl>
-        </div>
+        </details>
         <div className="space-y-8">
           {groups.map(({ group, questions }) => (
             <div

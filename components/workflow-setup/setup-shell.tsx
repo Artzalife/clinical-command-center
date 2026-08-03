@@ -1,5 +1,6 @@
 "use client"
 
+import { Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   SETUP_STEPS,
@@ -76,14 +77,23 @@ export function SetupShell({
                 <li
                   key={id}
                   className={cn(
-                    "text-sm font-medium whitespace-nowrap",
-                    isCurrent && "text-foreground",
-                    isComplete && "text-primary",
-                    !isCurrent && !isComplete && "text-foreground/55",
+                    "inline-flex items-center gap-1.5 text-sm whitespace-nowrap",
+                    isCurrent && "font-semibold text-primary",
+                    isComplete && "font-normal text-foreground",
+                    !isCurrent && !isComplete && "font-normal text-foreground/55",
                   )}
                   aria-current={isCurrent ? "step" : undefined}
                 >
-                  <span className="tabular-nums">{index + 1}.</span>{" "}
+                  {isComplete ? (
+                    <span
+                      className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-primary"
+                      aria-hidden="true"
+                    >
+                      <Check className="size-2.5 stroke-[3] text-primary-foreground" />
+                    </span>
+                  ) : (
+                    <span className="tabular-nums">{index + 1}.</span>
+                  )}
                   {SETUP_STEP_SHORT_LABELS[id]}
                 </li>
               )
