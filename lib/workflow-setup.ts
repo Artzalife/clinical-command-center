@@ -235,10 +235,20 @@ export type SetupStepId = (typeof SETUP_STEPS)[number]
 export const SETUP_STEP_LABELS: Record<SetupStepId, string> = {
   welcome: "Welcome",
   about: "About you",
-  situations: "Common situations",
-  priorities: "Priorities",
-  automation: "Assistant help",
-  safety: "Safety",
+  situations: "Situations",
+  priorities: "Filter Categories",
+  automation: "Automations",
+  safety: "Final review",
+}
+
+/** Short labels for the named progress strip. */
+export const SETUP_STEP_SHORT_LABELS: Record<SetupStepId, string> = {
+  welcome: "Welcome",
+  about: "About",
+  situations: "Situations",
+  priorities: "Filters",
+  automation: "Automations",
+  safety: "Final review",
 }
 
 export function emptyFilterContents(): FilterContents {
@@ -474,12 +484,12 @@ export function formatPrefsSummary(prefs: WorkflowPrefs): PrefsSummarySection[] 
     },
     {
       id: "priorities",
-      title: "Focus order",
+      title: "Filters",
       lines: [...priorityLines, urgentLine],
     },
     {
       id: "automation",
-      title: "Assistance level",
+      title: "Automation level",
       lines: [formatAutomationLabel(prefs.automationMode)],
     },
   ]

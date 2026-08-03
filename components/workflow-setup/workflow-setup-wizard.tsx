@@ -86,16 +86,16 @@ export function WorkflowSetupWizard() {
         continueLabel="Begin Setup"
         onContinue={goNext}
       >
-        <ul className="space-y-3 rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
-          <li className="flex gap-2">
+        <ul className="space-y-3 rounded-lg border border-border bg-card p-5 text-base leading-relaxed text-foreground/80">
+          <li className="flex gap-3">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             Smart View is a new workspace assisting with categorizing your daily messages to save you time and bandwidth.
           </li>
-          <li className="flex gap-2">
+          <li className="flex gap-3">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             Your inbox remains as is, one click away.
           </li>
-          <li className="flex gap-2">
+          <li className="flex gap-3">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             Your preferences can be modified anytime.
           </li>
@@ -135,10 +135,10 @@ export function WorkflowSetupWizard() {
                   setDraft((prev) => ({ ...prev, role: role.id }))
                 }}
                 className={cn(
-                  "rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors",
+                  "rounded-lg border px-4 py-3.5 text-left text-sm font-medium transition-colors",
                   selected
                     ? "border-primary bg-primary/5 text-foreground"
-                    : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                    : "border-border bg-card text-foreground/80 hover:border-primary/40 hover:text-foreground",
                 )}
               >
                 {role.label}
@@ -149,10 +149,10 @@ export function WorkflowSetupWizard() {
             type="button"
             onClick={() => setUseCustomRole(true)}
             className={cn(
-              "rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors",
+              "rounded-lg border px-4 py-3.5 text-left text-sm font-medium transition-colors",
               useCustomRole
                 ? "border-primary bg-primary/5 text-foreground"
-                : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                : "border-border bg-card text-foreground/80 hover:border-primary/40 hover:text-foreground",
             )}
           >
             Other
@@ -187,8 +187,8 @@ export function WorkflowSetupWizard() {
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
-        title="How do you handle common situations?"
-        description="This helps us provide quick actions customized to your habits."
+        title="Situations"
+        description="Tell us how you handle common clinical requests today. These will be the default recommended actions for matching messages."
         onBack={goBack}
         onContinue={() => {
           // Carry situation answers into overlapping outcome questions as a starting point.
@@ -205,16 +205,38 @@ export function WorkflowSetupWizard() {
           goNext()
         }}
       >
-        <div className="space-y-5">
+        <div className="mb-8 rounded-lg border border-dashed border-border/80 bg-muted/40 px-5 py-4">
+          <p className="text-sm font-semibold text-foreground">What the choices mean</p>
+          <dl className="mt-3 grid gap-3 text-sm text-foreground/75 sm:grid-cols-2">
+            <div>
+              <dt className="font-medium text-foreground">Review myself</dt>
+              <dd>A thorough personal review before you decide.</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-foreground">Quick approval</dt>
+              <dd>
+                An instant approve action for routine requests (refills, appointments,
+                and similar).
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-foreground">Delegate / Route</dt>
+              <dd>Hand off to care team or the right clinician.</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-foreground">Auto-send / Other</dt>
+              <dd>Follow practice policy, or describe your own approach.</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="space-y-8">
           {groups.map(({ group, questions }) => (
             <div
               key={group}
-              className="rounded-lg border border-border bg-card px-4 py-4"
+              className="rounded-lg border border-border bg-card px-5 py-6"
             >
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {group}
-              </p>
-              <div className="mt-4 flex flex-col gap-8">
+              <p className="text-sm font-semibold text-primary">{group}</p>
+              <div className="mt-6 flex flex-col gap-10">
                 {questions.map((question) => {
                   const choice =
                     draft.situations[question.id] ??
@@ -343,7 +365,7 @@ export function WorkflowSetupWizard() {
     }
 
     const dropLineClassName =
-      "pointer-events-none absolute -top-1.5 right-0 left-9 z-10 h-1 rounded-full bg-foreground"
+      "pointer-events-none absolute -top-1.5 right-0 left-11 z-10 h-1 rounded-full bg-foreground"
 
     function hideItem(id: string) {
       if (id === LOCKED_PRIORITY_ID) return
@@ -383,15 +405,19 @@ export function WorkflowSetupWizard() {
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
-        title="Help us list your priorities"
-        description="We added your preferences to our filtering system. Add more to each to help us categorize incoming messages for you."
+        title="Filter Categories"
+        description="These categories are how Smart View organizes your inbox. Order them by what you want to see first. Items inside each category are the sub-filters that decide where matching messages land."
         onBack={goBack}
         onContinue={() => {
           commitOrder(order)
           goNext()
         }}
       >
-        <div className="space-y-2">
+        <p className="mb-4 text-sm text-foreground/75">
+          Urgent clinical concerns stay first as a clinical safeguard. Add sub-filters so
+          automation can categorize work the way you do.
+        </p>
+        <div className="space-y-3">
           {order.map((id, index) => {
             const label = isCatalogPriority(id)
               ? filterBucketLabel(draft, id)
@@ -405,7 +431,7 @@ export function WorkflowSetupWizard() {
             return (
               <div
                 key={id}
-                className="relative flex items-start gap-3"
+                className="relative flex items-start gap-4"
                 onDragOver={(e) => updateDropIndicator(e, index, isLocked)}
                 onDrop={(e) => {
                   e.preventDefault()
@@ -423,7 +449,7 @@ export function WorkflowSetupWizard() {
                   <div className={dropLineClassName} aria-hidden="true" />
                 ) : null}
                 <span
-                  className="w-6 shrink-0 pt-3 text-right text-sm font-semibold tabular-nums text-foreground"
+                  className="w-7 shrink-0 pt-4 text-right text-sm font-semibold tabular-nums text-foreground"
                   aria-hidden="true"
                 >
                   {rank}
@@ -444,26 +470,29 @@ export function WorkflowSetupWizard() {
                       setDropInsert(null)
                     }}
                     onDragEnd={clearDrag}
-                    className="flex items-center gap-3 px-3 py-3"
+                    className="flex items-center gap-3 px-4 py-3.5"
                   >
                     {isLocked ? (
-                      <span className="w-4 shrink-0" aria-hidden="true" />
+                      <span className="w-5 shrink-0" aria-hidden="true" />
                     ) : (
                       <span
-                        className="cursor-grab text-foreground/55 active:cursor-grabbing"
+                        className="cursor-grab text-foreground/70 active:cursor-grabbing"
                         aria-hidden="true"
                       >
-                        <GripVertical className="size-4" />
+                        <GripVertical className="size-5" />
                       </span>
                     )}
                     <span
-                      className="flex-1 text-sm font-medium text-foreground"
-                      aria-label={`Priority ${rank}: ${label}`}
+                      className="flex min-w-0 flex-1 flex-col gap-0.5"
+                      aria-label={`Category ${rank}: ${label}`}
                     >
-                      {label}
+                      <span className="text-xs font-medium text-primary">Category</span>
+                      <span className="text-base font-semibold text-foreground">
+                        {label}
+                      </span>
                     </span>
                     {isLocked ? (
-                      <span className="text-sm font-medium text-foreground/55">
+                      <span className="text-sm font-medium text-foreground/70">
                         Always first
                       </span>
                     ) : (
@@ -473,25 +502,25 @@ export function WorkflowSetupWizard() {
                           aria-label={`Move ${label} up`}
                           disabled={index <= 1}
                           onClick={() => moveItem(index, index - 1)}
-                          className="rounded-md p-1.5 text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                          className="flex size-10 items-center justify-center rounded-md text-foreground/70 hover:bg-muted hover:text-foreground disabled:opacity-30"
                         >
-                          <ChevronUp className="size-4" aria-hidden="true" />
+                          <ChevronUp className="size-5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           aria-label={`Move ${label} down`}
                           disabled={index === order.length - 1}
                           onClick={() => moveItem(index, index + 1)}
-                          className="rounded-md p-1.5 text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                          className="flex size-10 items-center justify-center rounded-md text-foreground/70 hover:bg-muted hover:text-foreground disabled:opacity-30"
                         >
-                          <ChevronDown className="size-4" aria-hidden="true" />
+                          <ChevronDown className="size-5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           aria-label={`Hide ${label}`}
                           disabled={order.length <= 2}
                           onClick={() => hideItem(id)}
-                          className="rounded-md px-2 py-1.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                          className="rounded-md px-3 py-2 text-sm font-medium text-foreground/70 hover:bg-muted hover:text-foreground disabled:opacity-30"
                         >
                           Hide
                         </button>
@@ -500,7 +529,7 @@ export function WorkflowSetupWizard() {
                   </div>
 
                   {isUrgentClinical ? (
-                    <div className="px-3 pb-3 pt-0">
+                    <div className="px-4 pb-4 pt-0">
                       <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
                         {ATTENTION_SIGNALS.map((signal) => (
                           <label
@@ -605,16 +634,16 @@ export function WorkflowSetupWizard() {
                           className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
                         >
                           <Plus className="size-4" aria-hidden="true" />
-                          Add another
+                          Add sub-filter
                         </button>
                       )}
                     </div>
                   ) : (
-                    <div className="px-3 pb-3 pt-0">
+                    <div className="px-4 pb-4 pt-0">
                       {(draft.filterContents?.[id] ?? []).length === 0 ? (
-                        <p className="mt-1 px-2 text-sm text-foreground/70">
-                          Nothing from your situations maps here yet — add one
-                          or hide this filter.
+                        <p className="mt-1 px-2 text-sm text-foreground/75">
+                          Nothing from your situations maps here yet — add a sub-filter
+                          or hide this category.
                         </p>
                       ) : (
                         <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
@@ -651,7 +680,7 @@ export function WorkflowSetupWizard() {
                             type="text"
                             value={newContentLabel}
                             onChange={(e) => setNewContentLabel(e.target.value)}
-                            placeholder="Add to this filter…"
+                            placeholder="Add a sub-filter…"
                             className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
@@ -713,7 +742,7 @@ export function WorkflowSetupWizard() {
                           className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
                         >
                           <Plus className="size-4" aria-hidden="true" />
-                          Add another
+                          Add sub-filter
                         </button>
                       )}
                     </div>
@@ -729,20 +758,20 @@ export function WorkflowSetupWizard() {
           ) : null}
         </div>
 
-        <div className="mt-3 pl-9">
+        <div className="mt-4 pl-11">
           {addingFocus ? (
-            <div className="rounded-lg border border-border bg-card p-3">
+            <div className="rounded-lg border border-border bg-card p-4">
               {hiddenCatalog.length > 0 ? (
                 <div className="space-y-1">
-                  <p className="px-1 text-sm font-medium text-foreground">
-                    Add a filter
+                  <p className="px-1 text-sm font-semibold text-foreground">
+                    Add a category
                   </p>
                   {hiddenCatalog.map((item) => (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => addCatalogItem(item.id)}
-                      className="flex w-full items-center rounded-md px-2 py-2 text-left text-sm text-foreground hover:bg-muted"
+                      className="flex w-full items-center rounded-md px-2 py-2.5 text-left text-sm text-foreground hover:bg-muted"
                     >
                       {filterBucketLabel(draft, item.id)}
                     </button>
@@ -750,7 +779,7 @@ export function WorkflowSetupWizard() {
                 </div>
               ) : (
                 <p className="px-1 text-sm text-foreground/75">
-                  All suggested filters are already shown. Add a custom one below.
+                  All suggested categories are already shown. Add a custom one below.
                 </p>
               )}
               <div className="mt-2 flex gap-2 border-t border-border px-1 pt-3">
@@ -758,7 +787,7 @@ export function WorkflowSetupWizard() {
                   type="text"
                   value={newFocusLabel}
                   onChange={(e) => setNewFocusLabel(e.target.value)}
-                  placeholder="Or type a custom filter…"
+                  placeholder="Or type a custom category…"
                   className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -797,7 +826,7 @@ export function WorkflowSetupWizard() {
               className="inline-flex items-center gap-1.5 rounded-md px-1 py-2 text-sm font-medium text-primary hover:bg-primary/5"
             >
               <Plus className="size-4" aria-hidden="true" />
-              Add filter
+              Add category
             </button>
           )}
         </div>
@@ -806,11 +835,17 @@ export function WorkflowSetupWizard() {
   }
 
   if (stepId === "automation") {
-    const options: { id: AutomationMode; label: string; detail: string }[] = [
+    const options: {
+      id: AutomationMode
+      label: string
+      detail: string
+      recommended?: boolean
+    }[] = [
       {
         id: "recommend-only",
         label: "Recommend only",
         detail: "I review everything before action is taken.",
+        recommended: true,
       },
       {
         id: "route-high-confidence-admin",
@@ -823,35 +858,46 @@ export function WorkflowSetupWizard() {
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
-        title="Where should the assistant help?"
+        title="Automation"
+        description="Choose where automated help should apply for matching messages."
         onBack={goBack}
         onContinue={goNext}
       >
-        <div className="space-y-2">
-          {options.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() =>
-                setDraft((prev) => ({ ...prev, automationMode: option.id }))
-              }
-              className={cn(
-                "w-full rounded-lg border px-4 py-3 text-left transition-colors",
-                draft.automationMode === option.id
-                  ? "border-primary bg-primary/5"
-                  : "border-border bg-card hover:border-primary/40",
-              )}
-            >
-              <span className="block text-sm font-medium text-foreground">
-                {option.label}
-              </span>
-              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                {option.detail}
-              </span>
-            </button>
-          ))}
+        <div className="space-y-3">
+          {options.map((option) => {
+            const selected = draft.automationMode === option.id
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() =>
+                  setDraft((prev) => ({ ...prev, automationMode: option.id }))
+                }
+                className={cn(
+                  "w-full rounded-lg border px-5 py-4 text-left transition-colors",
+                  selected
+                    ? "border-primary bg-primary/5"
+                    : "border-border bg-card hover:border-primary/40",
+                )}
+              >
+                <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="text-base font-semibold text-foreground">
+                    {option.label}
+                  </span>
+                  {option.recommended ? (
+                    <span className="text-sm font-medium text-primary">
+                      Recommended
+                    </span>
+                  ) : null}
+                </span>
+                <span className="mt-2 block text-sm leading-relaxed text-foreground/75">
+                  {option.detail}
+                </span>
+              </button>
+            )
+          })}
         </div>
-        <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-5 text-sm leading-relaxed text-foreground/75">
           You can change these settings later, or fine-tune them further to match how your
           practice actually works.
         </p>
@@ -863,8 +909,8 @@ export function WorkflowSetupWizard() {
     <SetupShell
       stepId={stepId}
       stepIndex={stepIndex}
-      title="Your view is based on what you taught us"
-      description="Edit anything before continuing"
+      title="Preview"
+      description="Make sure everything is correct before continuing."
       onBack={goBack}
       continueLabel="Continue to Smart View"
       continueDisabled={!draft.safetyAcknowledged}
@@ -878,24 +924,24 @@ export function WorkflowSetupWizard() {
       }}
     >
       <div className="mb-6">
-        <div className="space-y-5 rounded-lg border border-border bg-card p-4">
+        <div className="space-y-6 rounded-lg border border-border bg-card p-5">
           {formatPrefsSummary(draft).map((section) => (
-            <div key={section.id} className="space-y-1.5">
+            <div key={section.id} className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="text-sm font-semibold text-foreground">
                   {section.title}
                 </p>
                 <button
                   type="button"
                   onClick={() => setStepIndex(SETUP_STEPS.indexOf(section.id))}
-                  className="text-xs font-medium text-primary hover:text-primary/80"
+                  className="text-sm font-medium text-primary hover:text-primary/80"
                 >
                   Edit
                 </button>
               </div>
-              <ul className="space-y-1">
+              <ul className="space-y-1.5">
                 {section.lines.map((line) => (
-                  <li key={line} className="text-sm leading-snug text-foreground">
+                  <li key={line} className="text-sm leading-snug text-foreground/80">
                     {line}
                   </li>
                 ))}
@@ -905,12 +951,12 @@ export function WorkflowSetupWizard() {
         </div>
       </div>
 
-      <h3 className="mb-3 text-sm font-semibold text-foreground">
+      <h3 className="mb-3 text-base font-semibold text-foreground">
         Lastly, we take your settings seriously.
       </h3>
       <ul className="space-y-3 rounded-lg border border-border bg-card p-5">
         {SAFETY_COMMITMENTS.map((item) => (
-          <li key={item} className="flex gap-2 text-sm text-foreground">
+          <li key={item} className="flex gap-3 text-sm text-foreground">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             {item}
           </li>
@@ -954,10 +1000,10 @@ function ChoiceBlock({
   return (
     <div
       className={
-        bare ? undefined : "rounded-lg border border-border bg-card px-4 py-4"
+        bare ? undefined : "rounded-lg border border-border bg-card px-5 py-5"
       }
     >
-      <p className="text-sm font-medium text-foreground">{prompt}</p>
+      <p className="text-base font-medium text-foreground">{prompt}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {options.map((option) => (
           <button
@@ -965,10 +1011,10 @@ function ChoiceBlock({
             type="button"
             onClick={() => onSelect(option.id)}
             className={cn(
-              "rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+              "min-h-10 rounded-md border px-3.5 py-2 text-sm font-medium transition-colors",
               value === option.id
                 ? "border-primary bg-primary/5 text-foreground"
-                : "border-border text-muted-foreground hover:text-foreground",
+                : "border-border bg-card text-foreground/80 hover:border-primary/40 hover:text-foreground",
             )}
           >
             {option.label}
@@ -981,7 +1027,7 @@ function ChoiceBlock({
           value={customNote ?? ""}
           onChange={(e) => onCustomNote(e.target.value)}
           placeholder="Describe how you usually handle this…"
-          className="mt-3 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="mt-3 w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       )}
     </div>

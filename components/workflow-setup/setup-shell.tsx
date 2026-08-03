@@ -1,8 +1,16 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { SETUP_STEPS, SETUP_STEP_LABELS, type SetupStepId } from "@/lib/workflow-setup"
+import {
+  SETUP_STEPS,
+  SETUP_STEP_LABELS,
+  SETUP_STEP_SHORT_LABELS,
+  type SetupStepId,
+} from "@/lib/workflow-setup"
 import { cn } from "@/lib/utils"
+
+/** Numbered progress steps — Welcome is a pre-step intro, not counted. */
+const PROGRESS_STEPS = SETUP_STEPS.filter((id) => id !== "welcome")
 
 type SetupShellProps = {
   stepId: SetupStepId
@@ -19,7 +27,7 @@ type SetupShellProps = {
 
 export function SetupShell({
   stepId,
-  stepIndex,
+  stepIndex: _stepIndex,
   title,
   description,
   children,
@@ -29,33 +37,70 @@ export function SetupShell({
   continueDisabled = false,
   hideBack = false,
 }: SetupShellProps) {
+  const isWelcome = stepId === "welcome"
+  const progressIndex = isWelcome
+    ? -1
+    : PROGRESS_STEPS.indexOf(stepId)
+  const progressValue = progressIndex + 1
+  const progressMax = PROGRESS_STEPS.length
+  const fillPercent = isWelcome
+    ? 0
+    : (progressValue / progressMax) * 100
+
   return (
-    <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-6 py-10">
+    <div className="mx-auto flex min-h-screen w-full max-w-[1000px] flex-col px-8 py-10">
       <div className="mb-8">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Workflow setup
-        </p>
-        <div className="mt-3 flex gap-1.5" aria-label="Setup progress">
-          {SETUP_STEPS.map((id, index) => (
+        <nav aria-label="Setup progress">
+          <div
+            className="h-1 w-full overflow-hidden rounded-full bg-border"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={progressMax}
+            aria-valuenow={isWelcome ? 0 : progressValue}
+            aria-valuetext={
+              isWelcome
+                ? `Introduction. ${progressMax} setup steps ahead.`
+                : `Step ${progressValue} of ${progressMax}: ${SETUP_STEP_LABELS[stepId]}`
+            }
+          >
             <div
-              key={id}
-              className={cn(
-                "h-1 flex-1 rounded-full",
-                index <= stepIndex ? "bg-primary" : "bg-border",
-              )}
-              title={SETUP_STEP_LABELS[id]}
+              className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+              style={{ width: `${fillPercent}%` }}
             />
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Step {stepIndex + 1} of {SETUP_STEPS.length} · {SETUP_STEP_LABELS[stepId]}
-        </p>
+          </div>
+          <ol className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+            {PROGRESS_STEPS.map((id, index) => {
+              const isCurrent = !isWelcome && index === progressIndex
+              const isComplete = !isWelcome && index < progressIndex
+              return (
+                <li
+                  key={id}
+                  className={cn(
+                    "text-sm font-medium whitespace-nowrap",
+                    isCurrent && "text-foreground",
+                    isComplete && "text-primary",
+                    !isCurrent && !isComplete && "text-foreground/55",
+                  )}
+                  aria-current={isCurrent ? "step" : undefined}
+                >
+                  <span className="tabular-nums">{index + 1}.</span>{" "}
+                  {SETUP_STEP_SHORT_LABELS[id]}
+                </li>
+              )
+            })}
+          </ol>
+          <p className="sr-only">
+            {isWelcome
+              ? `Introduction. ${progressMax} setup steps ahead.`
+              : `Step ${progressValue} of ${progressMax}: ${SETUP_STEP_LABELS[stepId]}`}
+          </p>
+        </nav>
       </div>
 
       <div className="flex-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
         {description ? (
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+          <p className="mt-3 text-base leading-relaxed text-foreground/75">{description}</p>
         ) : null}
         <div className="mt-8">{children}</div>
       </div>
