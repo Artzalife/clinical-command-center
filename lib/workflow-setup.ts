@@ -125,7 +125,7 @@ export const SITUATION_QUESTIONS: {
   {
     id: "abnormal-labs",
     group: "Labs & testing",
-    prompt: "Abnormal results",
+    prompt: "Concerns or questions about lab results",
     options: [
       { id: "review-myself", label: "Review myself" },
       { id: "recommend-appointment", label: "Recommend appointment" },
@@ -230,6 +230,8 @@ export type WorkflowPrefs = {
   alwaysAttention: Record<AttentionSignalId, boolean>
   customUrgentLabels: string[]
   filterContents: FilterContents
+  /** Display-name overrides for catalog or custom category ids. */
+  categoryLabels: Record<string, string>
   automationMode: AutomationMode
   safetyAcknowledged: boolean
 }
@@ -249,7 +251,7 @@ export const SETUP_STEP_LABELS: Record<SetupStepId, string> = {
   welcome: "Welcome",
   about: "About you",
   situations: "Actions",
-  priorities: "Organize",
+  priorities: "Organize your inbox",
   automation: "Automation",
   safety: "Final review",
 }
@@ -284,6 +286,38 @@ export function filterContentLabel(entry: string): string {
     )
   }
   return entry
+}
+
+/** Actions-chip label for a situation's current default action. */
+export function situationActionChipLabel(
+  prefs: WorkflowPrefs,
+  situationId: SituationId,
+): string | null {
+  const choice = prefs.situations[situationId] ?? PHYSICIAN_DEFAULTS.situations[situationId]
+  if (!choice) return null
+  const question = SITUATION_QUESTIONS.find((item) => item.id === situationId)
+  const optionLabel = question?.options.find((option) => option.id === choice.action)?.label
+  if (optionLabel) {
+    if (choice.action === "something-else" && choice.customNote?.trim()) {
+      return choice.customNote.trim()
+    }
+    return optionLabel
+  }
+  return null
+}
+
+/** Situation request types not placed in any non-attention category. */
+export function unassignedSituationIds(contents: FilterContents | undefined): SituationId[] {
+  const assigned = new Set<string>()
+  for (const [bucketId, entries] of Object.entries(contents ?? {})) {
+    if (bucketId === LOCKED_PRIORITY_ID) continue
+    for (const entry of entries) {
+      if (isSituationId(entry)) assigned.add(entry)
+    }
+  }
+  return SITUATION_QUESTIONS.map((question) => question.id).filter(
+    (id) => !assigned.has(id),
+  )
 }
 
 /** Map a Step 3 situation + action to the Smart View filter it belongs in. */
@@ -387,6 +421,7 @@ export const PHYSICIAN_DEFAULTS: WorkflowPrefs = {
   },
   customUrgentLabels: [],
   filterContents: deriveFilterContents(DEFAULT_SITUATIONS),
+  categoryLabels: {},
   automationMode: "recommend-only",
   safetyAcknowledged: false,
 }
@@ -468,9 +503,7 @@ export function formatPrefsSummary(prefs: WorkflowPrefs): PrefsSummarySection[] 
   })
 
   const priorityLines = withLockedPriorityFirst(prefs.priorityOrder).map((id, index) => {
-    return `${index + 1}. ${
-      isCatalogPriority(id) ? filterBucketLabel(prefs, id) : priorityLabel(id)
-    }`
+    return `${index + 1}. ${resolveCategoryLabel(prefs, id)}`
   })
 
   const urgentLabels = [
@@ -549,8 +582,37 @@ function deriveRefillLabel(prefs: WorkflowPrefs): string {
 
 /** Display label shared by Step 4 rows and Smart View filter chips. */
 export function filterBucketLabel(prefs: WorkflowPrefs, id: PriorityItemId): string {
+  const override = prefs.categoryLabels?.[id]?.trim()
+  if (override) return override
   if (id === "refill-requests") return deriveRefillLabel(prefs)
   return priorityLabel(id)
+}
+
+/** Resolve a catalog or custom category id to its display name. */
+export function resolveCategoryLabel(prefs: WorkflowPrefs, id: string): string {
+  if (isCatalogPriority(id)) return filterBucketLabel(prefs, id)
+  const override = prefs.categoryLabels?.[id]?.trim()
+  if (override) return override
+  return id
+}
+
+/** Build a unique label/id for a duplicated category. */
+export function nextDuplicateCategoryId(
+  prefs: WorkflowPrefs,
+  sourceId: string,
+): string {
+  const base = resolveCategoryLabel(prefs, sourceId)
+  const used = new Set(
+    withLockedPriorityFirst(prefs.priorityOrder).flatMap((id) => [
+      id.toLowerCase(),
+      resolveCategoryLabel(prefs, id).toLowerCase(),
+    ]),
+  )
+  const first = `Copy of ${base}`
+  if (!used.has(first.toLowerCase())) return first
+  let n = 2
+  while (used.has(`Copy of ${base} ${n}`.toLowerCase())) n += 1
+  return `Copy of ${base} ${n}`
 }
 
 function slaCountdown(receivedAt: string, prefs: WorkflowPrefs): string {

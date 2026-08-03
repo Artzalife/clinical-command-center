@@ -63,6 +63,10 @@ export function WorkflowSetupProvider({ children }: { children: ReactNode }) {
             ...PHYSICIAN_DEFAULTS.filterContents,
             ...next.filterContents,
           },
+          categoryLabels: {
+            ...PHYSICIAN_DEFAULTS.categoryLabels,
+            ...next.categoryLabels,
+          },
         }
       })
     },

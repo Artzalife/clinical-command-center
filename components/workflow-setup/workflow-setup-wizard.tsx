@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { useRouter } from "next/navigation"
-import { Check, ChevronDown, ChevronUp, GripVertical, Plus } from "lucide-react"
+import { Menu } from "@base-ui/react/menu"
+import { Check, GripVertical, MoreHorizontal, Pin, Plus } from "lucide-react"
 import { SetupShell } from "@/components/workflow-setup/setup-shell"
 import { useWorkflowSetup } from "@/components/workflow-setup-provider"
 import {
@@ -15,17 +16,20 @@ import {
   SITUATION_QUESTIONS,
   ACTION_HELP,
   deriveFilterContents,
-  filterBucketLabel,
   filterContentLabel,
   formatPrefsSummary,
   hasFilterContents,
-  isCatalogPriority,
+  isCustomFilter,
+  nextDuplicateCategoryId,
+  resolveCategoryLabel,
+  unassignedSituationIds,
   withLockedPriorityFirst,
   LOCKED_PRIORITY_ID,
   type AutomationMode,
   type ClinicianRole,
   type PriorityItemId,
   type SituationAction,
+  type SituationId,
 } from "@/lib/workflow-setup"
 import { cn } from "@/lib/utils"
 
@@ -54,6 +58,8 @@ export function WorkflowSetupWizard() {
   const [newUrgentLabel, setNewUrgentLabel] = useState("")
   const [addingContentFor, setAddingContentFor] = useState<string | null>(null)
   const [newContentLabel, setNewContentLabel] = useState("")
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState("")
 
   useEffect(() => {
     if (completed) router.replace("/")
@@ -278,18 +284,6 @@ export function WorkflowSetupWizard() {
       }))
     }
 
-    function moveItem(from: number, to: number) {
-      if (to < 0 || to >= order.length || from === to) return
-      if (order[from] === LOCKED_PRIORITY_ID) return
-      // Keep locked urgent clinical concerns pinned at index 0.
-      const target = Math.max(to, order[0] === LOCKED_PRIORITY_ID ? 1 : 0)
-      if (from === target) return
-      const next = [...order]
-      const [item] = next.splice(from, 1)
-      next.splice(target, 0, item)
-      commitOrder(next)
-    }
-
     function moveToInsert(from: number, insertAt: number) {
       if (from < 0 || from >= order.length) return
       if (order[from] === LOCKED_PRIORITY_ID) return
@@ -333,7 +327,6 @@ export function WorkflowSetupWizard() {
         const before = e.clientY < rect.top + rect.height / 2
         insertAt = Math.max(before ? index : index + 1, minInsert)
       }
-      // Hide the line when dropping would not change order.
       if (insertAt === from || insertAt === from + 1) {
         setDropInsert(null)
       } else {
@@ -342,12 +335,71 @@ export function WorkflowSetupWizard() {
     }
 
     const dropLineClassName =
-      "pointer-events-none absolute -top-1.5 right-0 left-11 z-10 h-1 rounded-full bg-foreground"
+      "pointer-events-none absolute -top-1.5 right-0 left-0 z-10 h-1 rounded-full bg-foreground"
 
     function hideItem(id: string) {
       if (id === LOCKED_PRIORITY_ID) return
       if (order.length <= 2) return
       commitOrder(order.filter((item) => item !== id))
+    }
+
+    function deleteItem(id: string) {
+      if (!isCustomFilter(id)) return
+      if (order.length <= 2) return
+      setDraft((prev) => {
+        const { [id]: _removedContents, ...restContents } = prev.filterContents ?? {}
+        const { [id]: _removedLabel, ...restLabels } = prev.categoryLabels ?? {}
+        return {
+          ...prev,
+          priorityOrder: withLockedPriorityFirst(
+            prev.priorityOrder.filter((item) => item !== id),
+          ),
+          filterContents: restContents,
+          categoryLabels: restLabels,
+        }
+      })
+    }
+
+    function duplicateItem(id: string) {
+      if (id === LOCKED_PRIORITY_ID) return
+      const newId = nextDuplicateCategoryId(draft, id)
+      const sourceContents =
+        id === LOCKED_PRIORITY_ID ? [] : [...(draft.filterContents?.[id] ?? [])]
+      setDraft((prev) => {
+        const current = withLockedPriorityFirst(prev.priorityOrder)
+        const at = current.indexOf(id)
+        const nextOrder = [...current]
+        nextOrder.splice(at < 0 ? nextOrder.length : at + 1, 0, newId)
+        return {
+          ...prev,
+          priorityOrder: withLockedPriorityFirst(nextOrder),
+          filterContents: {
+            ...prev.filterContents,
+            [newId]: sourceContents,
+          },
+        }
+      })
+    }
+
+    function commitRename(id: string) {
+      const trimmed = renameValue.trim()
+      setRenamingId(null)
+      setRenameValue("")
+      if (!trimmed) return
+      const current = resolveCategoryLabel(draft, id)
+      if (trimmed === current) return
+      setDraft((prev) => ({
+        ...prev,
+        categoryLabels: {
+          ...prev.categoryLabels,
+          [id]: trimmed,
+        },
+      }))
+    }
+
+    function startRename(id: string) {
+      setRenamingId(id)
+      setRenameValue(resolveCategoryLabel(draft, id))
     }
 
     function addCatalogItem(id: PriorityItemId) {
@@ -378,37 +430,70 @@ export function WorkflowSetupWizard() {
       setAddingFocus(false)
     }
 
+    function removeSituationFromCategory(categoryId: string, entry: string) {
+      setDraft((prev) => ({
+        ...prev,
+        filterContents: {
+          ...prev.filterContents,
+          [categoryId]: (prev.filterContents?.[categoryId] ?? []).filter(
+            (item) => item !== entry,
+          ),
+        },
+      }))
+    }
+
+    function assignSituationToCategory(situationId: SituationId, categoryId: string) {
+      if (categoryId === LOCKED_PRIORITY_ID) return
+      setDraft((prev) => {
+        const nextContents: Record<string, string[]> = {
+          ...prev.filterContents,
+        }
+        for (const key of Object.keys(nextContents)) {
+          if (key === LOCKED_PRIORITY_ID) continue
+          nextContents[key] = (nextContents[key] ?? []).filter(
+            (item) => item !== situationId,
+          )
+        }
+        const target = nextContents[categoryId] ?? []
+        nextContents[categoryId] = target.includes(situationId)
+          ? target
+          : [...target, situationId]
+        return {
+          ...prev,
+          filterContents: nextContents,
+        }
+      })
+    }
+
+    const unassigned = unassignedSituationIds(draft.filterContents)
+    const assignableCategories = order.filter((id) => id !== LOCKED_PRIORITY_ID)
+
     return (
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
-        title="Organize"
-        description="Organize your inbox into the groups that make the most sense for your workflow."
+        title="Organize your inbox"
+        description="Now let's organize the requests you just configured into the sections you'd like to see in your inbox."
         onBack={goBack}
         onContinue={() => {
           commitOrder(order)
           goNext()
         }}
       >
-        <p className="mb-4 text-sm text-foreground/75">
-          Urgent clinical concerns stay first as a clinical safeguard. Group similar
-          requests together and arrange them in the order you&apos;d like to review them.
-        </p>
         <div className="space-y-3">
           {order.map((id, index) => {
-            const label = isCatalogPriority(id)
-              ? filterBucketLabel(draft, id)
-              : id
+            const label = resolveCategoryLabel(draft, id)
             const isLocked = id === LOCKED_PRIORITY_ID
+            const isCustom = isCustomFilter(id)
             const isUrgentClinical = isLocked
-            // Slot ranks stay put outside each box; content moves between slots.
-            const rank = index + 1
             const showDropLineBefore =
               dragIndex !== null && dropInsertAt === index
+            const canHide = !isLocked && order.length > 2
+            const canDelete = isCustom && order.length > 2
             return (
               <div
                 key={id}
-                className="relative flex items-start gap-4"
+                className="relative"
                 onDragOver={(e) => updateDropIndicator(e, index, isLocked)}
                 onDrop={(e) => {
                   e.preventDefault()
@@ -425,22 +510,16 @@ export function WorkflowSetupWizard() {
                 {showDropLineBefore ? (
                   <div className={dropLineClassName} aria-hidden="true" />
                 ) : null}
-                <span
-                  className="w-7 shrink-0 pt-4 text-right text-sm font-semibold tabular-nums text-foreground"
-                  aria-hidden="true"
-                >
-                  {rank}
-                </span>
                 <div
                   className={cn(
-                    "min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-card",
+                    "overflow-hidden rounded-lg border border-border bg-card",
                     !isLocked && dragIndex === index && "opacity-50",
                   )}
                 >
                   <div
-                    draggable={!isLocked}
+                    draggable={!isLocked && renamingId !== id}
                     onDragStart={(e) => {
-                      if (isLocked) return
+                      if (isLocked || renamingId === id) return
                       e.dataTransfer.effectAllowed = "move"
                       dragIndexRef.current = index
                       setDragIndex(index)
@@ -450,7 +529,12 @@ export function WorkflowSetupWizard() {
                     className="flex items-center gap-3 px-4 py-3.5"
                   >
                     {isLocked ? (
-                      <span className="w-5 shrink-0" aria-hidden="true" />
+                      <span
+                        className="flex w-5 shrink-0 items-center justify-center text-foreground/70"
+                        aria-label="Pinned first"
+                      >
+                        <Pin className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                      </span>
                     ) : (
                       <span
                         className="cursor-grab text-foreground/70 active:cursor-grabbing"
@@ -459,54 +543,91 @@ export function WorkflowSetupWizard() {
                         <GripVertical className="size-5" />
                       </span>
                     )}
-                    <span
-                      className="flex min-w-0 flex-1 flex-col gap-0.5"
-                      aria-label={`Group ${rank}: ${label}`}
-                    >
-                      <span className="text-xs font-medium text-primary">Group</span>
-                      <span className="text-base font-semibold text-foreground">
-                        {label}
-                      </span>
-                    </span>
-                    {isLocked ? (
-                      <span className="text-sm font-medium text-foreground/70">
-                        Always first
-                      </span>
-                    ) : (
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={`Move ${label} up`}
-                          disabled={index <= 1}
-                          onClick={() => moveItem(index, index - 1)}
-                          className="flex size-10 items-center justify-center rounded-md text-foreground/70 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                    <div className="min-w-0 flex-1">
+                      {renamingId === id ? (
+                        <input
+                          autoFocus
+                          type="text"
+                          value={renameValue}
+                          aria-label={`Rename ${label}`}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          onBlur={() => commitRename(id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault()
+                              commitRename(id)
+                            }
+                            if (e.key === "Escape") {
+                              setRenamingId(null)
+                              setRenameValue("")
+                            }
+                          }}
+                          className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-base font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        />
+                      ) : (
+                        <span
+                          className="block text-base font-semibold text-foreground"
+                          aria-label={label}
                         >
-                          <ChevronUp className="size-5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Move ${label} down`}
-                          disabled={index === order.length - 1}
-                          onClick={() => moveItem(index, index + 1)}
-                          className="flex size-10 items-center justify-center rounded-md text-foreground/70 hover:bg-muted hover:text-foreground disabled:opacity-30"
+                          {label}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Menu.Root>
+                        <Menu.Trigger
+                          aria-label={`Actions for ${label}`}
+                          className="inline-flex size-9 items-center justify-center rounded-md text-foreground/70 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                         >
-                          <ChevronDown className="size-5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Hide ${label}`}
-                          disabled={order.length <= 2}
-                          onClick={() => hideItem(id)}
-                          className="rounded-md px-3 py-2 text-sm font-medium text-foreground/70 hover:bg-muted hover:text-foreground disabled:opacity-30"
-                        >
-                          Hide
-                        </button>
-                      </div>
-                    )}
+                          <MoreHorizontal className="size-5" aria-hidden="true" />
+                        </Menu.Trigger>
+                        <Menu.Portal>
+                          <Menu.Positioner className="z-50 outline-none" sideOffset={4}>
+                            <Menu.Popup className="min-w-[10rem] origin-[var(--transform-origin)] rounded-md border border-border bg-card py-1 shadow-md outline-none">
+                              <Menu.Item
+                                onClick={() => startRename(id)}
+                                className="cursor-pointer px-3 py-2 text-sm text-foreground outline-none data-[highlighted]:bg-muted"
+                              >
+                                Rename
+                              </Menu.Item>
+                              {!isLocked ? (
+                                <>
+                                  <Menu.Item
+                                    disabled={!canHide}
+                                    onClick={() => hideItem(id)}
+                                    className="cursor-pointer px-3 py-2 text-sm text-foreground outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-muted"
+                                  >
+                                    Hide
+                                  </Menu.Item>
+                                  <Menu.Item
+                                    onClick={() => duplicateItem(id)}
+                                    className="cursor-pointer px-3 py-2 text-sm text-foreground outline-none data-[highlighted]:bg-muted"
+                                  >
+                                    Duplicate
+                                  </Menu.Item>
+                                  {isCustom ? (
+                                    <Menu.Item
+                                      disabled={!canDelete}
+                                      onClick={() => deleteItem(id)}
+                                      className="cursor-pointer px-3 py-2 text-sm text-foreground outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-muted"
+                                    >
+                                      Delete
+                                    </Menu.Item>
+                                  ) : null}
+                                </>
+                              ) : null}
+                            </Menu.Popup>
+                          </Menu.Positioner>
+                        </Menu.Portal>
+                      </Menu.Root>
+                    </div>
                   </div>
 
-                  {isUrgentClinical ? (
-                    <div className="px-4 pb-4 pt-0">
+                  <div className="px-4 pb-4 pt-0">
+                    <p className="px-2 text-xs font-medium uppercase tracking-wide text-foreground/55">
+                      Includes
+                    </p>
+                    {isUrgentClinical ? (
                       <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
                         {ATTENTION_SIGNALS.map((signal) => (
                           <label
@@ -552,178 +673,163 @@ export function WorkflowSetupWizard() {
                             {urgentLabel}
                           </label>
                         ))}
-                      </div>
-
-                      {addingUrgent ? (
-                        <div className="mt-2 flex gap-2 px-2">
-                          <input
-                            type="text"
-                            value={newUrgentLabel}
-                            onChange={(e) => setNewUrgentLabel(e.target.value)}
-                            placeholder="Add a clinical concern…"
-                            className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault()
-                                const trimmed = newUrgentLabel.trim()
-                                if (!trimmed) return
-                                setDraft((prev) => ({
-                                  ...prev,
-                                  customUrgentLabels:
-                                    prev.customUrgentLabels.includes(trimmed)
-                                      ? prev.customUrgentLabels
-                                      : [...prev.customUrgentLabels, trimmed],
-                                }))
-                                setNewUrgentLabel("")
-                                setAddingUrgent(false)
-                              }
-                              if (e.key === "Escape") {
-                                setNewUrgentLabel("")
-                                setAddingUrgent(false)
-                              }
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const trimmed = newUrgentLabel.trim()
-                              if (trimmed) {
-                                setDraft((prev) => ({
-                                  ...prev,
-                                  customUrgentLabels:
-                                    prev.customUrgentLabels.includes(trimmed)
-                                      ? prev.customUrgentLabels
-                                      : [...prev.customUrgentLabels, trimmed],
-                                }))
-                              }
-                              setNewUrgentLabel("")
-                              setAddingUrgent(false)
-                            }}
-                            className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
-                          >
-                            Add
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setAddingUrgent(true)}
-                          className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
-                        >
-                          <Plus className="size-4" aria-hidden="true" />
-                          Add request type
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="px-4 pb-4 pt-0">
-                      {(draft.filterContents?.[id] ?? []).length === 0 ? (
-                        <p className="mt-1 px-2 text-sm text-foreground/75">
-                          Nothing from your earlier choices maps here yet — add a request
-                          type or hide this group.
-                        </p>
-                      ) : (
-                        <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
-                          {(draft.filterContents?.[id] ?? []).map((entry) => (
-                            <label
-                              key={entry}
-                              className="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground hover:bg-muted/40"
-                            >
-                              <input
-                                type="checkbox"
-                                checked
-                                onChange={() =>
+                        {addingUrgent ? (
+                          <div className="flex gap-2 px-2 py-1.5 sm:col-span-2">
+                            <input
+                              type="text"
+                              value={newUrgentLabel}
+                              onChange={(e) => setNewUrgentLabel(e.target.value)}
+                              placeholder="Add another example…"
+                              className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault()
+                                  const trimmed = newUrgentLabel.trim()
+                                  if (!trimmed) return
                                   setDraft((prev) => ({
                                     ...prev,
-                                    filterContents: {
-                                      ...prev.filterContents,
-                                      [id]: (prev.filterContents?.[id] ?? []).filter(
-                                        (item) => item !== entry,
-                                      ),
-                                    },
+                                    customUrgentLabels:
+                                      prev.customUrgentLabels.includes(trimmed)
+                                        ? prev.customUrgentLabels
+                                        : [...prev.customUrgentLabels, trimmed],
+                                  }))
+                                  setNewUrgentLabel("")
+                                  setAddingUrgent(false)
+                                }
+                                if (e.key === "Escape") {
+                                  setNewUrgentLabel("")
+                                  setAddingUrgent(false)
+                                }
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const trimmed = newUrgentLabel.trim()
+                                if (trimmed) {
+                                  setDraft((prev) => ({
+                                    ...prev,
+                                    customUrgentLabels:
+                                      prev.customUrgentLabels.includes(trimmed)
+                                        ? prev.customUrgentLabels
+                                        : [...prev.customUrgentLabels, trimmed],
                                   }))
                                 }
-                                className="size-4 rounded border-border"
-                              />
-                              {filterContentLabel(entry)}
-                            </label>
-                          ))}
-                        </div>
-                      )}
-
-                      {addingContentFor === id ? (
-                        <div className="mt-2 flex gap-2 px-2">
-                          <input
-                            type="text"
-                            value={newContentLabel}
-                            onChange={(e) => setNewContentLabel(e.target.value)}
-                            placeholder="Add a request type…"
-                            className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault()
+                                setNewUrgentLabel("")
+                                setAddingUrgent(false)
+                              }}
+                              className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+                            >
+                              Add
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setAddingUrgent(true)}
+                            className="inline-flex items-center gap-1.5 rounded-md px-2 py-2.5 text-sm font-medium text-primary hover:bg-primary/5"
+                          >
+                            <Plus className="size-4" aria-hidden="true" />
+                            Add another example
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+                        {(draft.filterContents?.[id] ?? []).length === 0 &&
+                        addingContentFor !== id ? (
+                          <p className="px-2 py-2.5 text-sm text-foreground/75 sm:col-span-2">
+                            No requests in this section yet.
+                          </p>
+                        ) : null}
+                        {(draft.filterContents?.[id] ?? []).map((entry) => (
+                          <label
+                            key={entry}
+                            className="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm text-foreground hover:bg-muted/40"
+                          >
+                            <input
+                              type="checkbox"
+                              checked
+                              onChange={() => removeSituationFromCategory(id, entry)}
+                              className="size-4 shrink-0 rounded border-border"
+                            />
+                            {filterContentLabel(entry)}
+                          </label>
+                        ))}
+                        {addingContentFor === id ? (
+                          <div className="flex gap-2 px-2 py-1.5 sm:col-span-2">
+                            <input
+                              type="text"
+                              value={newContentLabel}
+                              onChange={(e) => setNewContentLabel(e.target.value)}
+                              placeholder="Add another example…"
+                              className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault()
+                                  const trimmed = newContentLabel.trim()
+                                  if (!trimmed) return
+                                  setDraft((prev) => {
+                                    const current = prev.filterContents?.[id] ?? []
+                                    if (current.includes(trimmed)) return prev
+                                    return {
+                                      ...prev,
+                                      filterContents: {
+                                        ...prev.filterContents,
+                                        [id]: [...current, trimmed],
+                                      },
+                                    }
+                                  })
+                                  setNewContentLabel("")
+                                  setAddingContentFor(null)
+                                }
+                                if (e.key === "Escape") {
+                                  setNewContentLabel("")
+                                  setAddingContentFor(null)
+                                }
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
                                 const trimmed = newContentLabel.trim()
-                                if (!trimmed) return
-                                setDraft((prev) => {
-                                  const current = prev.filterContents?.[id] ?? []
-                                  if (current.includes(trimmed)) return prev
-                                  return {
-                                    ...prev,
-                                    filterContents: {
-                                      ...prev.filterContents,
-                                      [id]: [...current, trimmed],
-                                    },
-                                  }
-                                })
+                                if (trimmed) {
+                                  setDraft((prev) => {
+                                    const current = prev.filterContents?.[id] ?? []
+                                    if (current.includes(trimmed)) return prev
+                                    return {
+                                      ...prev,
+                                      filterContents: {
+                                        ...prev.filterContents,
+                                        [id]: [...current, trimmed],
+                                      },
+                                    }
+                                  })
+                                }
                                 setNewContentLabel("")
                                 setAddingContentFor(null)
-                              }
-                              if (e.key === "Escape") {
-                                setNewContentLabel("")
-                                setAddingContentFor(null)
-                              }
-                            }}
-                          />
+                              }}
+                              className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+                            >
+                              Add
+                            </button>
+                          </div>
+                        ) : (
                           <button
                             type="button"
                             onClick={() => {
-                              const trimmed = newContentLabel.trim()
-                              if (trimmed) {
-                                setDraft((prev) => {
-                                  const current = prev.filterContents?.[id] ?? []
-                                  if (current.includes(trimmed)) return prev
-                                  return {
-                                    ...prev,
-                                    filterContents: {
-                                      ...prev.filterContents,
-                                      [id]: [...current, trimmed],
-                                    },
-                                  }
-                                })
-                              }
+                              setAddingContentFor(id)
                               setNewContentLabel("")
-                              setAddingContentFor(null)
                             }}
-                            className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-md px-2 py-2.5 text-sm font-medium text-primary hover:bg-primary/5"
                           >
-                            Add
+                            <Plus className="size-4" aria-hidden="true" />
+                            Add another example
                           </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAddingContentFor(id)
-                            setNewContentLabel("")
-                          }}
-                          className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-primary hover:bg-primary/5"
-                        >
-                          <Plus className="size-4" aria-hidden="true" />
-                          Add request type
-                        </button>
-                      )}
-                    </div>
-                  )}
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )
@@ -735,13 +841,59 @@ export function WorkflowSetupWizard() {
           ) : null}
         </div>
 
-        <div className="mt-4 pl-11">
+        {unassigned.length > 0 ? (
+          <div className="mt-4 rounded-lg border border-dashed border-border bg-muted/30 p-4">
+            <p className="text-sm font-semibold text-foreground">Unassigned</p>
+            <p className="mt-1 text-sm text-foreground/70">
+              Requests from Actions that aren&apos;t in a section yet.
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+              {unassigned.map((situationId) => (
+                <div
+                  key={situationId}
+                  className="flex flex-wrap items-baseline rounded-md px-2 py-2.5 text-sm text-foreground"
+                >
+                  <span>{filterContentLabel(situationId)}</span>
+                  {assignableCategories.length > 0 ? (
+                    <Menu.Root>
+                      <Menu.Trigger
+                        aria-label={`Add ${filterContentLabel(situationId)} to a category`}
+                        className="ml-1.5 rounded-md px-1 py-0.5 text-xs font-medium text-primary outline-none hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        Add to Category
+                      </Menu.Trigger>
+                      <Menu.Portal>
+                        <Menu.Positioner className="z-50 outline-none" sideOffset={4}>
+                          <Menu.Popup className="min-w-[11rem] origin-[var(--transform-origin)] rounded-md border border-border bg-card py-1 shadow-md outline-none">
+                            {assignableCategories.map((categoryId) => (
+                              <Menu.Item
+                                key={categoryId}
+                                onClick={() =>
+                                  assignSituationToCategory(situationId, categoryId)
+                                }
+                                className="cursor-pointer px-3 py-2 text-sm text-foreground outline-none data-[highlighted]:bg-muted"
+                              >
+                                {resolveCategoryLabel(draft, categoryId)}
+                              </Menu.Item>
+                            ))}
+                          </Menu.Popup>
+                        </Menu.Positioner>
+                      </Menu.Portal>
+                    </Menu.Root>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="mt-4">
           {addingFocus ? (
             <div className="rounded-lg border border-border bg-card p-4">
               {hiddenCatalog.length > 0 ? (
                 <div className="space-y-1">
                   <p className="px-1 text-sm font-semibold text-foreground">
-                    Add a group
+                    Add a category
                   </p>
                   {hiddenCatalog.map((item) => (
                     <button
@@ -750,7 +902,7 @@ export function WorkflowSetupWizard() {
                       onClick={() => addCatalogItem(item.id)}
                       className="flex w-full items-center rounded-md px-2 py-2.5 text-left text-sm text-foreground hover:bg-muted"
                     >
-                      {filterBucketLabel(draft, item.id)}
+                      {resolveCategoryLabel(draft, item.id)}
                     </button>
                   ))}
                 </div>
@@ -764,7 +916,7 @@ export function WorkflowSetupWizard() {
                   type="text"
                   value={newFocusLabel}
                   onChange={(e) => setNewFocusLabel(e.target.value)}
-                  placeholder="Or type a custom group…"
+                  placeholder="Or type a custom category…"
                   className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -803,7 +955,7 @@ export function WorkflowSetupWizard() {
               className="inline-flex items-center gap-1.5 rounded-md px-1 py-2 text-sm font-medium text-primary hover:bg-primary/5"
             >
               <Plus className="size-4" aria-hidden="true" />
-              Add group
+              Add category
             </button>
           )}
         </div>
