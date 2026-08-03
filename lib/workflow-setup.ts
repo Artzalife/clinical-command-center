@@ -235,7 +235,7 @@ export type SetupStepId = (typeof SETUP_STEPS)[number]
 export const SETUP_STEP_LABELS: Record<SetupStepId, string> = {
   welcome: "Welcome",
   about: "About you",
-  situations: "Situations",
+  situations: "Actions",
   priorities: "Filter Categories",
   automation: "Automations",
   safety: "Final review",
@@ -245,7 +245,7 @@ export const SETUP_STEP_LABELS: Record<SetupStepId, string> = {
 export const SETUP_STEP_SHORT_LABELS: Record<SetupStepId, string> = {
   welcome: "Welcome",
   about: "About",
-  situations: "Situations",
+  situations: "Actions",
   priorities: "Filters",
   automation: "Automations",
   safety: "Final review",
@@ -479,7 +479,7 @@ export function formatPrefsSummary(prefs: WorkflowPrefs): PrefsSummarySection[] 
     },
     {
       id: "situations",
-      title: "How you handle common situations",
+      title: "Actions",
       lines: situationLines,
     },
     {

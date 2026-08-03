@@ -187,7 +187,7 @@ export function WorkflowSetupWizard() {
       <SetupShell
         stepId={stepId}
         stepIndex={stepIndex}
-        title="Situations"
+        title="Actions"
         description="Tell us how you handle common clinical requests today. These will be the default recommended actions for matching messages."
         onBack={goBack}
         onContinue={() => {
