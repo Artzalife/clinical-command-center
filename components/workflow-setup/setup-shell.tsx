@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import { Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -47,6 +48,14 @@ export function SetupShell({
   const fillPercent = isWelcome
     ? 0
     : (progressValue / progressMax) * 100
+
+  useEffect(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active !== document.body) {
+      active.blur()
+    }
+    window.scrollTo(0, 0)
+  }, [stepId])
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1000px] flex-col px-8 py-10">
